@@ -4,6 +4,10 @@ set -e
 echo "==> Pulling latest changes from Git..."
 git pull origin main
 
+echo "==> Updating Composer autoload & package discovery..."
+composer dump-autoload -o --no-scripts
+php artisan package:discover --ansi
+
 echo "==> Running migrations..."
 php artisan migrate --force
 
