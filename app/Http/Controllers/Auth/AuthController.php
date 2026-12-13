@@ -168,6 +168,10 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! empty($pending->intended_url)) {
+            $request->session()->put('url.intended', $pending->intended_url);
+        }
+
         return Inertia::render('Auth/CompleteRegistration', [
             'email' => $email,
             'token' => $token,
@@ -257,7 +261,7 @@ class AuthController extends Controller
 
         if (is_string($intendedUrl) && $intendedUrl !== '') {
             return redirect()->to($intendedUrl)
-                ->with('success', 'Akun berhasil diaktifkan! Silakan lengkapi pesanan Anda.');
+                ->with('success', 'Akun berhasil diaktifkan! Mengarahkan ke ruang chat layanan yang Anda pilih.');
         }
 
         return redirect()->route('portal', ['onboarding' => 1])

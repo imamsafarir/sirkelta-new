@@ -1,0 +1,1 @@
+import{b as e}from"./app-BC4VicUs.js";var t=e(`CircleIcon`,[[`circle`,{cx:`12`,cy:`12`,r:`10`,key:`1mglay`}]]);export{t};

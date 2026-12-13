@@ -23,27 +23,69 @@ class CustomerOrderController extends Controller
 
     /**
      * Public shareable short link (/s/{slug}):
-     * - Authenticated user -> straight to service order form
-     * - Guest -> saves intended service in session & redirects to login/register, then auto-lands on the order form.
+     * - Authenticated & verified user -> continues existing open chat for this service, or creates a new chat-first order immediately.
+     * - Authenticated but unverified -> stores short link as intended URL and redirects to verification notice.
+     * - Guest -> stores short link as intended URL & shows a clean service entry gate (Login vs Register).
      */
-    public function publicOrderLink(Request $request, SolutionService $service): RedirectResponse
+    public function publicOrderLink(Request $request, SolutionService $service): Response|RedirectResponse
     {
         abort_unless($service->is_active, 404);
 
-        $orderFormUrl = route('solution.orders.create', $service->slug);
+        $shortUrl = route('solution.public.order', $service->slug);
+        $user = $request->user();
 
-        if ($request->user()) {
-            return redirect()->to($orderFormUrl);
+        if ($user) {
+            if (! $user->hasVerifiedEmail()) {
+                $request->session()->put('url.intended', $shortUrl);
+                $request->session()->put('intended_solution_service', [
+                    'name' => $service->name,
+                    'slug' => $service->slug,
+                    'category' => $service->category,
+                ]);
+
+                return redirect()->route('verification.notice');
+            }
+
+            $result = $this->findOrCreateChatOrder($user->id, $service, false);
+
+            return redirect()
+                ->route('solution.orders.show', $result['order'])
+                ->with(
+                    'success',
+                    $result['created']
+                        ? 'Ruang chat realtime dibuka! Silakan mulai berdiskusi dengan Admin.'
+                        : "Melanjutkan ruang chat aktif untuk layanan \"{$service->name}\"."
+                );
         }
 
-        $request->session()->put('url.intended', $orderFormUrl);
+        $request->session()->put('url.intended', $shortUrl);
         $request->session()->put('intended_solution_service', [
             'name' => $service->name,
             'slug' => $service->slug,
             'category' => $service->category,
         ]);
 
-        return redirect()->route('login');
+        $ordersCount = $service->orders()->where('status', '!=', 'cancelled')->count();
+        $ratingsCount = $service->orders()->whereNotNull('rating')->count();
+        $ratingAvg = $ratingsCount > 0 ? round((float) $service->orders()->whereNotNull('rating')->avg('rating'), 1) : null;
+
+        return Inertia::render('Solution::Public/ShortLinkEntry', [
+            'service' => [
+                'id' => $service->id,
+                'name' => $service->name,
+                'slug' => $service->slug,
+                'category' => $service->category,
+                'description' => $service->description,
+                'pricing_mode' => $service->pricing_mode,
+                'base_price' => (float) $service->base_price,
+                'thumbnail_icon' => $service->thumbnail_icon,
+                'thumbnail_image_url' => $service->thumbnail_image ? asset($service->thumbnail_image) : null,
+                'orders_count' => $ordersCount,
+                'ratings_count' => $ratingsCount,
+                'rating_avg' => $ratingAvg,
+            ],
+            'shortUrl' => $shortUrl,
+        ]);
     }
 
     /**
@@ -475,8 +517,30 @@ class CustomerOrderController extends Controller
     {
         abort_unless($service->is_active, 404);
 
-        if (! $request->boolean('force_new')) {
-            $existingOpenOrder = SolutionOrder::where('user_id', $request->user()->id)
+        $result = $this->findOrCreateChatOrder(
+            $request->user()->id,
+            $service,
+            $request->boolean('force_new')
+        );
+
+        if (! $result['created']) {
+            return redirect()->route('solution.orders.show', $result['order']);
+        }
+
+        return redirect()
+            ->route('solution.orders.show', $result['order'])
+            ->with('success', 'Ruang chat realtime dibuka! Silakan mulai berdiskusi dengan Admin.');
+    }
+
+    /**
+     * Find an existing open chat order for this user & service, or create a fresh chat-first order.
+     *
+     * @return array{order: SolutionOrder, created: bool}
+     */
+    protected function findOrCreateChatOrder(int $userId, SolutionService $service, bool $forceNew = false): array
+    {
+        if (! $forceNew) {
+            $existingOpenOrder = SolutionOrder::where('user_id', $userId)
                 ->where('service_id', $service->id)
                 ->whereNull('chat_closed_at')
                 ->whereNotIn('status', ['completed', 'cancelled'])
@@ -484,7 +548,10 @@ class CustomerOrderController extends Controller
                 ->first();
 
             if ($existingOpenOrder) {
-                return redirect()->route('solution.orders.show', $existingOpenOrder);
+                return [
+                    'order' => $existingOpenOrder,
+                    'created' => false,
+                ];
             }
         }
 
@@ -500,7 +567,7 @@ class CustomerOrderController extends Controller
 
         $order = SolutionOrder::create([
             'order_number' => SolutionOrder::generateOrderNumber(),
-            'user_id' => $request->user()->id,
+            'user_id' => $userId,
             'service_id' => $service->id,
             'service_name' => $service->name,
             'fulfillment_mode' => $mode,
@@ -527,9 +594,10 @@ class CustomerOrderController extends Controller
             'is_read' => true,
         ]);
 
-        return redirect()
-            ->route('solution.orders.show', $order)
-            ->with('success', 'Ruang chat realtime dibuka! Silakan mulai berdiskusi dengan Admin.');
+        return [
+            'order' => $order,
+            'created' => true,
+        ];
     }
 
     /**

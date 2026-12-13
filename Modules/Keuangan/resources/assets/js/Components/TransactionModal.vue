@@ -42,6 +42,10 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    initialMonthlyBill: {
+        type: Object,
+        default: null,
+    },
 });
 
 const emit = defineEmits(['close', 'saved']);
@@ -96,6 +100,9 @@ watch(
                     form.wallet_id = props.initialWalletId;
                 } else if (props.wallets && props.wallets.length > 0) {
                     form.wallet_id = props.wallets[0].id;
+                }
+                if (props.initialMonthlyBill && form.type === 'expense') {
+                    selectMonthlyBill(props.initialMonthlyBill);
                 }
             }
         }

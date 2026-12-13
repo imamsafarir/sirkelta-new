@@ -132,7 +132,7 @@ const placeholderTheme = (icon) => {
     >
         <div class="max-w-6xl mx-auto space-y-6">
             <!-- Modern Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
                         Sirkelta Solution
@@ -191,14 +191,22 @@ const placeholderTheme = (icon) => {
                     </button>
                 </div>
 
-                <div class="relative w-full sm:w-64 shrink-0">
+                <div class="relative w-full sm:w-72 shrink-0">
                     <Input
                         v-model="searchQuery"
                         type="text"
                         placeholder="Cari layanan..."
-                        class="text-xs pl-9 h-9 rounded-full bg-card"
+                        class="text-xs pl-9 pr-8 h-9 rounded-full bg-card"
                     />
-                    <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <button
+                        v-if="searchQuery"
+                        type="button"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                        @click="searchQuery = ''"
+                    >
+                        <X class="w-3.5 h-3.5" />
+                    </button>
                 </div>
             </div>
 
@@ -268,6 +276,15 @@ const placeholderTheme = (icon) => {
                             >
                                 Baru
                             </span>
+                        </div>
+
+                        <!-- Bottom-Left Active Chat Indicator -->
+                        <div
+                            v-if="srv.active_order"
+                            class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-600/95 text-white backdrop-blur-md shadow-sm"
+                        >
+                            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                            <span>Chat Aktif</span>
                         </div>
                     </div>
 
@@ -354,10 +371,22 @@ const placeholderTheme = (icon) => {
             </div>
 
             <!-- Empty State -->
-            <div v-else class="rounded-2xl border bg-card p-12 text-center space-y-2">
+            <div v-else class="rounded-2xl border bg-card p-12 text-center space-y-3">
                 <Sparkles class="h-7 w-7 text-muted-foreground mx-auto" />
-                <p class="text-sm font-bold text-foreground">Layanan tidak ditemukan</p>
-                <p class="text-xs text-muted-foreground">Coba kata kunci atau kategori lain.</p>
+                <div class="space-y-1">
+                    <p class="text-sm font-bold text-foreground">Layanan tidak ditemukan</p>
+                    <p class="text-xs text-muted-foreground">Coba kata kunci atau kategori lain.</p>
+                </div>
+                <Button
+                    v-if="searchQuery || selectedCategory !== 'all'"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="text-xs font-bold rounded-xl cursor-pointer"
+                    @click="searchQuery = ''; selectedCategory = 'all'"
+                >
+                    Reset Pencarian
+                </Button>
             </div>
 
             <!-- Modal Konfirmasi: Pesanan Aktif Sudah Ada (Lanjutkan vs Buat Baru) -->

@@ -16,6 +16,9 @@ import {
     Wallet,
     Scale,
     Calendar,
+    CalendarCheck,
+    Circle,
+    Check,
     ArrowRight,
     Activity,
     Layers,
@@ -55,6 +58,21 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    monthlyBills: {
+        type: Array,
+        default: () => [],
+    },
+    monthlyBillsSummary: {
+        type: Object,
+        default: () => ({
+            total_active: 0,
+            paid_count: 0,
+            unpaid_count: 0,
+            total_paid: 0,
+            total_remaining: 0,
+            progress_percent: 0,
+        }),
+    },
     monthlyTrend: {
         type: Array,
         default: () => [],
@@ -71,6 +89,7 @@ const props = defineProps({
 
 const isModalOpen = ref(false);
 const initialModalType = ref('expense');
+const selectedMonthlyBill = ref(null);
 const isBudgetEditing = ref(false);
 
 const trendViewMode = ref('chart'); // 'chart' | 'table'
@@ -199,8 +218,9 @@ const maxTrendValue = computed(() => {
     return maxVal > 0 ? maxVal : 1000000;
 });
 
-const openTransactionModal = (type = 'expense') => {
+const openTransactionModal = (type = 'expense', bill = null) => {
     initialModalType.value = type;
+    selectedMonthlyBill.value = bill;
     isModalOpen.value = true;
 };
 
@@ -1286,6 +1306,128 @@ const getTypeMeta = (type) => {
                         </CardContent>
                     </Card>
 
+                    <!-- Biaya Bulanan Checklist Glance -->
+                    <Card class="shadow-2xs">
+                        <CardHeader class="flex flex-row items-center justify-between pb-3 border-b">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <CardTitle class="text-base font-bold flex items-center gap-1.5">
+                                        <CalendarCheck class="w-4 h-4 text-primary" />
+                                        <span>Biaya Bulanan</span>
+                                    </CardTitle>
+                                    <Badge
+                                        v-if="monthlyBillsSummary.total_active > 0"
+                                        variant="outline"
+                                        class="text-[10px] font-bold"
+                                        :class="monthlyBillsSummary.unpaid_count === 0
+                                            ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                                            : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'"
+                                    >
+                                        {{ monthlyBillsSummary.paid_count }}/{{ monthlyBillsSummary.total_active }} Lunas
+                                    </Badge>
+                                </div>
+                                <CardDescription class="text-xs mt-0.5">
+                                    <template v-if="monthlyBillsSummary.total_active > 0">
+                                        Sisa belum dibayar: <strong class="text-foreground">{{ formatRupiah(monthlyBillsSummary.total_remaining) }}</strong>
+                                    </template>
+                                    <template v-else>
+                                        Token listrik, WiFi, air & tagihan rutin
+                                    </template>
+                                </CardDescription>
+                            </div>
+                            <Link :href="route('keuangan.monthly-bills.index')">
+                                <Button variant="ghost" size="sm" class="gap-1 text-xs font-semibold h-7 px-2 cursor-pointer">
+                                    <span>Kelola</span>
+                                    <ArrowRight class="h-3.5 w-3.5" />
+                                </Button>
+                            </Link>
+                        </CardHeader>
+                        <CardContent class="pt-3 px-4 pb-4 space-y-3">
+                            <div v-if="monthlyBills.length === 0" class="p-4 text-center text-xs text-muted-foreground space-y-2.5">
+                                <p>Belum ada daftar biaya bulanan rutin. Tambahkan agar otomatis terceklis saat dibayar.</p>
+                                <Link :href="route('keuangan.monthly-bills.index')">
+                                    <Button size="sm" variant="outline" class="text-xs gap-1.5 font-bold cursor-pointer">
+                                        <Plus class="w-3.5 h-3.5" />
+                                        <span>Atur Biaya Bulanan</span>
+                                    </Button>
+                                </Link>
+                            </div>
+                            <template v-else>
+                                <!-- Progress Bar -->
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+                                        <span>Terbayar: {{ formatRupiah(monthlyBillsSummary.total_paid) }}</span>
+                                        <span class="font-bold text-foreground">{{ monthlyBillsSummary.progress_percent }}%</span>
+                                    </div>
+                                    <div class="w-full h-1.5 rounded-full bg-muted overflow-hidden">
+                                        <div
+                                            class="h-full rounded-full transition-all duration-500"
+                                            :class="monthlyBillsSummary.progress_percent === 100 ? 'bg-emerald-500' : 'bg-primary'"
+                                            :style="{ width: `${monthlyBillsSummary.progress_percent}%` }"
+                                        ></div>
+                                    </div>
+                                </div>
+
+                                <!-- Compact Bill Items -->
+                                <div class="space-y-2">
+                                    <div
+                                        v-for="bill in monthlyBills"
+                                        :key="bill.id"
+                                        class="p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs transition-colors"
+                                        :class="bill.is_paid ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-card hover:border-primary/40'"
+                                    >
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <CheckCircle2 v-if="bill.is_paid" class="w-4 h-4 text-emerald-500 shrink-0" />
+                                            <Circle v-else class="w-4 h-4 text-muted-foreground/50 shrink-0" />
+                                            <div class="min-w-0">
+                                                <span
+                                                    class="font-bold block truncate"
+                                                    :class="bill.is_paid ? 'line-through text-muted-foreground' : 'text-foreground'"
+                                                >
+                                                    {{ bill.name }}
+                                                </span>
+                                                <span class="text-[10px] text-muted-foreground block">
+                                                    <template v-if="bill.is_paid">
+                                                        Lunas · {{ formatRupiah(bill.paid_amount ?? bill.amount) }}
+                                                    </template>
+                                                    <template v-else>
+                                                        {{ formatRupiah(bill.amount) }}<template v-if="bill.due_day"> · Tgl {{ bill.due_day }}</template>
+                                                    </template>
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <Button
+                                            v-if="!bill.is_paid"
+                                            size="sm"
+                                            variant="outline"
+                                            class="h-7 px-2.5 text-[11px] font-bold gap-1 shrink-0 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 cursor-pointer"
+                                            @click="openTransactionModal('expense', bill)"
+                                        >
+                                            <Check class="w-3 h-3 stroke-[3]" />
+                                            <span>Bayar</span>
+                                        </Button>
+                                        <Badge
+                                            v-else
+                                            variant="outline"
+                                            class="text-[9px] font-extrabold text-emerald-600 border-emerald-500/30 bg-emerald-500/10 shrink-0"
+                                        >
+                                            ✓ Lunas
+                                        </Badge>
+                                    </div>
+                                </div>
+
+                                <Link
+                                    v-if="monthlyBillsSummary.total_active > monthlyBills.length"
+                                    :href="route('keuangan.monthly-bills.index')"
+                                    class="block text-center text-[11px] font-bold text-primary hover:underline pt-1"
+                                >
+                                    Lihat semua {{ monthlyBillsSummary.total_active }} biaya bulanan →
+                                </Link>
+                            </template>
+                        </CardContent>
+                    </Card>
+
                     <!-- Radar Utang & Piutang Jatuh Tempo -->
                     <Card class="shadow-2xs">
                         <CardHeader class="flex flex-row items-center justify-between pb-3 border-b">
@@ -1423,7 +1565,8 @@ const getTypeMeta = (type) => {
                 :is-open="isModalOpen" 
                 :wallets="wallets" 
                 :initial-type="initialModalType"
-                @close="isModalOpen = false" 
+                :initial-monthly-bill="selectedMonthlyBill"
+                @close="isModalOpen = false; selectedMonthlyBill = null" 
             />
         </div>
     </DashboardLayout>

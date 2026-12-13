@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Keuangan\Models\MonthlyBill;
 use Modules\Keuangan\Models\Transaction;
 use Modules\Keuangan\Models\WalletShare;
 
@@ -114,6 +115,55 @@ class DashboardController extends Controller
 
         $monthIncome = (float) $monthTransactions->where('type', 'income')->sum('amount');
         $monthExpense = (float) $monthTransactions->where('type', 'expense')->sum('amount');
+
+        // 5b. Monthly Recurring Bills Status (Current Month)
+        $monthExpenseRows = $monthTransactions->where('type', 'expense');
+        $activeMonthlyBills = MonthlyBill::where('user_id', $user->id)
+            ->where('is_active', true)
+            ->orderByRaw('CASE WHEN due_day IS NULL THEN 99 ELSE due_day END')
+            ->orderBy('name')
+            ->get()
+            ->map(function (MonthlyBill $bill) use ($monthExpenseRows): array {
+                $matchedTx = $monthExpenseRows->first(function (Transaction $tx) use ($bill): bool {
+                    if ($tx->monthly_bill_id !== null && (int) $tx->monthly_bill_id === (int) $bill->id) {
+                        return true;
+                    }
+
+                    $desc = mb_strtolower(trim((string) $tx->description));
+                    $billName = mb_strtolower(trim((string) $bill->name));
+
+                    return $billName !== '' && $desc !== '' && str_contains($desc, $billName);
+                });
+
+                return [
+                    'id' => $bill->id,
+                    'name' => $bill->name,
+                    'category' => $bill->category ?: 'Tagihan & Utilitas',
+                    'amount' => (float) $bill->amount,
+                    'due_day' => $bill->due_day,
+                    'wallet_id' => $bill->wallet_id,
+                    'is_paid' => $matchedTx !== null,
+                    'paid_amount' => $matchedTx ? (float) $matchedTx->amount : null,
+                ];
+            })
+            ->sortBy([
+                ['is_paid', 'asc'],
+                fn (array $a, array $b) => ($a['due_day'] ?? 99) <=> ($b['due_day'] ?? 99),
+            ])
+            ->values();
+
+        $paidBills = $activeMonthlyBills->where('is_paid', true);
+        $unpaidBills = $activeMonthlyBills->where('is_paid', false);
+        $monthlyBillsSummary = [
+            'total_active' => $activeMonthlyBills->count(),
+            'paid_count' => $paidBills->count(),
+            'unpaid_count' => $unpaidBills->count(),
+            'total_paid' => (float) $paidBills->sum(fn (array $b) => $b['paid_amount'] ?? $b['amount']),
+            'total_remaining' => (float) $unpaidBills->sum('amount'),
+            'progress_percent' => $activeMonthlyBills->count() > 0
+                ? (int) round(($paidBills->count() / $activeMonthlyBills->count()) * 100)
+                : 0,
+        ];
 
         $isCustomBudget = ! is_null($user->monthly_budget) && (float) $user->monthly_budget > 0;
         $targetBudget = $isCustomBudget
@@ -340,6 +390,8 @@ class DashboardController extends Controller
                 'payables' => $payablesList,
             ],
             'budgetRadar' => $budgetRadar,
+            'monthlyBills' => $activeMonthlyBills->take(6)->values(),
+            'monthlyBillsSummary' => $monthlyBillsSummary,
             'user' => [
                 'name' => $user->name,
                 'email' => $user->email,

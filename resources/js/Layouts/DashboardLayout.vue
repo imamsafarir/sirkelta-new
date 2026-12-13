@@ -1187,7 +1187,15 @@ const getInitials = (name) => {
                     class="flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-all"
                     :class="route().current('solution.orders.*') ? 'text-primary font-bold' : 'text-muted-foreground hover:text-foreground'"
                 >
-                    <ShoppingBag class="h-5 w-5" />
+                    <div class="relative">
+                        <ShoppingBag class="h-5 w-5" />
+                        <span
+                            v-if="solutionUnreadCustomer > 0"
+                            class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold flex items-center justify-center"
+                        >
+                            {{ solutionUnreadCustomer }}
+                        </span>
+                    </div>
                     <span class="text-[10px] mt-1 leading-none tracking-tight">Pesanan</span>
                 </Link>
 
@@ -1197,7 +1205,15 @@ const getInitials = (name) => {
                     class="flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-all"
                     :class="route().current('solution.admin.*') ? 'text-primary font-bold' : 'text-muted-foreground hover:text-foreground'"
                 >
-                    <ClipboardList class="h-5 w-5" />
+                    <div class="relative">
+                        <ClipboardList class="h-5 w-5" />
+                        <span
+                            v-if="solutionUnreadAdmin > 0"
+                            class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center"
+                        >
+                            {{ solutionUnreadAdmin }}
+                        </span>
+                    </div>
                     <span class="text-[10px] mt-1 leading-none tracking-tight">Admin</span>
                 </Link>
 

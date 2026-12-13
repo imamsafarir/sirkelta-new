@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,6 +22,7 @@ import {
     ImagePlus,
     Star,
     Users,
+    Search,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -37,6 +38,22 @@ const editingId = ref(null);
 const slugTouched = ref(false);
 const copiedId = ref(null);
 const thumbnailPreviewUrl = ref(null);
+const searchQuery = ref('');
+const statusFilter = ref('all');
+
+const filteredServices = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    return props.services.filter((srv) => {
+        if (statusFilter.value === 'active' && !srv.is_active) return false;
+        if (statusFilter.value === 'inactive' && srv.is_active) return false;
+        if (!q) return true;
+        return (
+            (srv.name || '').toLowerCase().includes(q) ||
+            (srv.category || '').toLowerCase().includes(q) ||
+            (srv.slug || '').toLowerCase().includes(q)
+        );
+    });
+});
 
 const slugify = (text) => {
     return String(text || '')
@@ -48,15 +65,48 @@ const slugify = (text) => {
 };
 
 const copyOrderLink = async (srv) => {
-    const url = srv.public_order_url || `${props.baseShortUrl}${srv.slug}`;
-    try {
-        await navigator.clipboard.writeText(url);
+    const rawUrl = srv.public_order_url || `${props.baseShortUrl}${srv.slug}`;
+    const fullUrl = /^https?:\/\//i.test(rawUrl)
+        ? rawUrl
+        : `${window.location.origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+
+    let copied = false;
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(fullUrl);
+            copied = true;
+        } catch {
+            copied = false;
+        }
+    }
+
+    if (!copied && typeof document !== 'undefined') {
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.value = fullUrl;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-9999px';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            textarea.setSelectionRange(0, fullUrl.length);
+            copied = document.execCommand('copy');
+            document.body.removeChild(textarea);
+        } catch {
+            copied = false;
+        }
+    }
+
+    if (copied) {
         copiedId.value = srv.id;
         setTimeout(() => {
             if (copiedId.value === srv.id) copiedId.value = null;
-        }, 2000);
-    } catch {
-        // Fallback silently
+        }, 2500);
+    } else if (typeof window !== 'undefined') {
+        window.prompt('Salin link order berikut:', fullUrl);
     }
 };
 
@@ -226,7 +276,7 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
         active-module="solution"
         title="Kelola Katalog & Form Layanan"
     >
-        <div class="space-y-6">
+        <div class="max-w-6xl mx-auto space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b">
                 <div>
                     <Link
@@ -244,15 +294,57 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
                     </p>
                 </div>
 
-                <Button size="sm" class="gap-1.5 text-xs font-bold cursor-pointer" @click="openCreate">
+                <Button size="sm" class="gap-1.5 text-xs font-bold rounded-xl cursor-pointer shrink-0" @click="openCreate">
                     <Plus class="w-4 h-4" />
                     <span>Tambah Jasa / Produk Baru</span>
                 </Button>
             </div>
 
+            <!-- Search & Status Filter Bar -->
+            <div v-if="services.length > 0" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5">
+                    <button
+                        v-for="tab in [
+                            { key: 'all', label: `Semua (${services.length})` },
+                            { key: 'active', label: `Aktif (${services.filter((s) => s.is_active).length})` },
+                            { key: 'inactive', label: `Nonaktif (${services.filter((s) => !s.is_active).length})` },
+                        ]"
+                        :key="tab.key"
+                        type="button"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer"
+                        :class="
+                            statusFilter === tab.key
+                                ? 'bg-foreground text-background border-foreground'
+                                : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                        "
+                        @click="statusFilter = tab.key"
+                    >
+                        {{ tab.label }}
+                    </button>
+                </div>
+
+                <div class="relative w-full sm:w-72">
+                    <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Cari nama layanan, kategori, atau slug..."
+                        class="text-xs pl-9 pr-8 h-9 rounded-full bg-card"
+                    />
+                    <button
+                        v-if="searchQuery"
+                        type="button"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                        @click="searchQuery = ''"
+                    >
+                        <X class="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            </div>
+
             <!-- Services List -->
-            <div v-if="services.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card v-for="srv in services" :key="srv.id" class="rounded-2xl shadow-2xs overflow-hidden">
+            <div v-if="filteredServices.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card v-for="srv in filteredServices" :key="srv.id" class="rounded-2xl shadow-2xs overflow-hidden hover:border-primary/40 transition-colors">
                     <CardContent class="p-5 flex flex-col justify-between gap-4 h-full">
                         <div class="flex gap-3.5 items-start">
                             <div class="w-24 aspect-[4/3] rounded-xl overflow-hidden border bg-muted/40 shrink-0 flex items-center justify-center">
@@ -315,10 +407,44 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
                 </Card>
             </div>
 
+            <!-- Empty State -->
+            <div v-else class="rounded-2xl border bg-card p-12 text-center space-y-3">
+                <Sparkles class="w-8 h-8 text-muted-foreground mx-auto" />
+                <div class="space-y-1">
+                    <p class="text-sm font-bold text-foreground">
+                        {{ services.length === 0 ? 'Belum Ada Layanan di Katalog' : 'Layanan tidak ditemukan' }}
+                    </p>
+                    <p class="text-xs text-muted-foreground">
+                        {{ services.length === 0 ? 'Tambahkan jasa atau produk digital pertama Anda dengan 1-klik template.' : 'Coba ubah kata kunci pencarian atau filter status.' }}
+                    </p>
+                </div>
+                <Button
+                    v-if="services.length === 0"
+                    type="button"
+                    size="sm"
+                    class="gap-1.5 text-xs font-bold rounded-xl cursor-pointer"
+                    @click="openCreate"
+                >
+                    <Plus class="w-4 h-4" />
+                    <span>Tambah Layanan Pertama</span>
+                </Button>
+                <Button
+                    v-else
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="text-xs font-bold rounded-xl cursor-pointer"
+                    @click="searchQuery = ''; statusFilter = 'all'"
+                >
+                    Reset Filter
+                </Button>
+            </div>
+
             <!-- Modal Dynamic Service Builder -->
             <div
                 v-if="isModalOpen"
                 class="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4"
+                @click.self="isModalOpen = false"
             >
                 <div class="bg-card border rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5">
                     <div class="flex items-center justify-between border-b pb-3">

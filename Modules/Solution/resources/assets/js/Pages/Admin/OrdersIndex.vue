@@ -233,59 +233,95 @@ const paymentBadge = (p) => {
                 </Button>
             </div>
 
-            <!-- Compact Stat Summary -->
+            <!-- Compact Stat Summary (Clickable Quick-Filters) -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Card class="rounded-2xl shadow-2xs">
-                    <CardContent class="p-3.5 flex items-center gap-3">
-                        <div class="h-9 w-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
-                            <Clock class="w-4 h-4" />
-                        </div>
-                        <div>
-                            <span class="text-[11px] text-muted-foreground font-semibold">Perlu ACC</span>
-                            <div class="text-lg font-black text-foreground leading-tight">{{ stats.pending_review }}</div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <button
+                    type="button"
+                    class="text-left cursor-pointer group"
+                    @click="applyFilter(currentFilter === 'pending_review' ? 'all' : 'pending_review')"
+                >
+                    <Card
+                        class="rounded-2xl shadow-2xs transition-all group-hover:border-amber-500/50"
+                        :class="currentFilter === 'pending_review' ? 'border-amber-500 ring-1 ring-amber-500/30 bg-amber-500/[0.04]' : ''"
+                    >
+                        <CardContent class="p-3.5 flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                                <Clock class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-muted-foreground font-semibold">Perlu ACC</span>
+                                <div class="text-lg font-black text-foreground leading-tight tabular-nums">{{ stats.pending_review }}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </button>
 
-                <Card class="rounded-2xl shadow-2xs">
-                    <CardContent class="p-3.5 flex items-center gap-3">
-                        <div class="h-9 w-9 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center shrink-0">
-                            <CreditCard class="w-4 h-4" />
-                        </div>
-                        <div>
-                            <span class="text-[11px] text-muted-foreground font-semibold">Cek Bayar</span>
-                            <div class="text-lg font-black text-foreground leading-tight">{{ stats.pending_verification }}</div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <button
+                    type="button"
+                    class="text-left cursor-pointer group"
+                    @click="applyFilter(currentFilter === 'pending_payment_verification' ? 'all' : 'pending_payment_verification')"
+                >
+                    <Card
+                        class="rounded-2xl shadow-2xs transition-all group-hover:border-sky-500/50"
+                        :class="currentFilter === 'pending_payment_verification' ? 'border-sky-500 ring-1 ring-sky-500/30 bg-sky-500/[0.04]' : ''"
+                    >
+                        <CardContent class="p-3.5 flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center shrink-0">
+                                <CreditCard class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-muted-foreground font-semibold">Cek Bayar</span>
+                                <div class="text-lg font-black text-foreground leading-tight tabular-nums">{{ stats.pending_verification }}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </button>
 
-                <Card class="rounded-2xl shadow-2xs">
-                    <CardContent class="p-3.5 flex items-center gap-3">
-                        <div class="h-9 w-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                            <Wrench class="w-4 h-4" />
-                        </div>
-                        <div>
-                            <span class="text-[11px] text-muted-foreground font-semibold">Berjalan</span>
-                            <div class="text-lg font-black text-foreground leading-tight">{{ stats.in_progress }}</div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <button
+                    type="button"
+                    class="text-left cursor-pointer group"
+                    @click="applyFilter(currentFilter === 'in_progress' ? 'all' : 'in_progress')"
+                >
+                    <Card
+                        class="rounded-2xl shadow-2xs transition-all group-hover:border-primary/50"
+                        :class="currentFilter === 'in_progress' ? 'border-primary ring-1 ring-primary/30 bg-primary/[0.04]' : ''"
+                    >
+                        <CardContent class="p-3.5 flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                                <Wrench class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-muted-foreground font-semibold">Berjalan</span>
+                                <div class="text-lg font-black text-foreground leading-tight tabular-nums">{{ stats.in_progress }}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </button>
 
-                <Card class="rounded-2xl shadow-2xs">
-                    <CardContent class="p-3.5 flex items-center gap-3">
-                        <div class="h-9 w-9 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
-                            <CheckCircle2 class="w-4 h-4" />
-                        </div>
-                        <div>
-                            <span class="text-[11px] text-muted-foreground font-semibold">Selesai</span>
-                            <div class="text-lg font-black text-foreground leading-tight">{{ stats.completed }}</div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <button
+                    type="button"
+                    class="text-left cursor-pointer group"
+                    @click="applyFilter(currentFilter === 'completed' ? 'all' : 'completed')"
+                >
+                    <Card
+                        class="rounded-2xl shadow-2xs transition-all group-hover:border-emerald-500/50"
+                        :class="currentFilter === 'completed' ? 'border-emerald-500 ring-1 ring-emerald-500/30 bg-emerald-500/[0.04]' : ''"
+                    >
+                        <CardContent class="p-3.5 flex items-center gap-3">
+                            <div class="h-9 w-9 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                                <CheckCircle2 class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-muted-foreground font-semibold">Selesai</span>
+                                <div class="text-lg font-black text-foreground leading-tight tabular-nums">{{ stats.completed }}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </button>
             </div>
 
-            <!-- Smart Search + Specific Type/Service Filters + Sort Bar -->
-            <div class="space-y-2.5">
+            <!-- Smart Search + Specific Type/Service Filters + Sort Bar (Unified Panel) -->
+            <div class="rounded-2xl border bg-card/80 p-3.5 shadow-2xs space-y-2.5">
                 <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
                     <div class="relative flex-1">
                         <Search class="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -353,32 +389,32 @@ const paymentBadge = (p) => {
                         Reset Filter
                     </Button>
                 </div>
-            </div>
 
-            <!-- Filter Pills -->
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-                <button
-                    v-for="f in filters"
-                    :key="f.key"
-                    type="button"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer transition-all"
-                    :class="
-                        currentFilter === f.key
-                            ? 'bg-foreground text-background border-foreground'
-                            : f.key === 'unread_chat' && (stats.unread_chats || 0) > 0
-                              ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/40 hover:bg-rose-500/20'
-                              : 'bg-card text-muted-foreground border-border hover:text-foreground'
-                    "
-                    @click="applyFilter(f.key)"
-                >
-                    <span>{{ f.label }}</span>
-                    <span
-                        v-if="f.key === 'unread_chat' && (stats.unread_chats || 0) > 0"
-                        class="px-1.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white"
+                <!-- Filter Pills -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-0.5">
+                    <button
+                        v-for="f in filters"
+                        :key="f.key"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer transition-all"
+                        :class="
+                            currentFilter === f.key
+                                ? 'bg-foreground text-background border-foreground'
+                                : f.key === 'unread_chat' && (stats.unread_chats || 0) > 0
+                                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/40 hover:bg-rose-500/20'
+                                  : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                        "
+                        @click="applyFilter(f.key)"
                     >
-                        {{ stats.unread_chats }}
-                    </span>
-                </button>
+                        <span>{{ f.label }}</span>
+                        <span
+                            v-if="f.key === 'unread_chat' && (stats.unread_chats || 0) > 0"
+                            class="px-1.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white"
+                        >
+                            {{ stats.unread_chats }}
+                        </span>
+                    </button>
+                </div>
             </div>
 
             <!-- Actionable & Clean Orders List -->

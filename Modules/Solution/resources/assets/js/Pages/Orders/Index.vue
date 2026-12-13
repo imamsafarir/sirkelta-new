@@ -162,7 +162,7 @@ const paymentBadge = (order) => {
         active-module="solution"
         title="Pesanan Saya - Sirkelta Solution"
     >
-        <div class="max-w-4xl mx-auto space-y-5">
+        <div class="max-w-5xl mx-auto space-y-5">
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b">
                 <div>
@@ -189,8 +189,8 @@ const paymentBadge = (order) => {
                 </Link>
             </div>
 
-            <!-- Smart Search + Specific Type/Service Filters + Sort Bar (Matching Admin Inbox) -->
-            <div v-if="orders.length > 0" class="space-y-2.5">
+            <!-- Smart Search + Specific Type/Service Filters + Sort Bar (Unified Panel) -->
+            <div v-if="orders.length > 0" class="rounded-2xl border bg-card/80 p-3.5 shadow-2xs space-y-2.5">
                 <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
                     <div class="relative flex-1">
                         <Search class="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -534,10 +534,22 @@ const paymentBadge = (order) => {
                 </div>
             </template>
 
-            <div v-else-if="orders.length > 0" class="rounded-2xl border bg-card p-12 text-center space-y-2">
+            <div v-else-if="orders.length > 0" class="rounded-2xl border bg-card p-12 text-center space-y-3">
                 <Search class="h-7 w-7 text-muted-foreground mx-auto" />
-                <p class="text-sm font-bold text-foreground">Pesanan tidak ditemukan</p>
-                <p class="text-xs text-muted-foreground">Coba kata kunci nomor order atau nama layanan lain.</p>
+                <div class="space-y-1">
+                    <p class="text-sm font-bold text-foreground">Pesanan tidak ditemukan</p>
+                    <p class="text-xs text-muted-foreground">Coba kata kunci nomor order atau nama layanan lain.</p>
+                </div>
+                <Button
+                    v-if="hasActiveFilter"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="text-xs font-bold rounded-xl cursor-pointer"
+                    @click="resetFilters"
+                >
+                    Reset Semua Filter
+                </Button>
             </div>
 
             <div v-else class="rounded-2xl border bg-card p-12 text-center space-y-3">

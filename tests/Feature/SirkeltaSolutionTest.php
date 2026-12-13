@@ -304,30 +304,50 @@ test('admin can define custom simple slug and guests visiting /s/{slug} land dir
     ])->assertSessionHasNoErrors();
 
     $service = SolutionService::where('slug', 'cuci-sepatu')->firstOrFail();
-    $expectedOrderUrl = route('solution.orders.create', 'cuci-sepatu');
+    $shortUrl = route('solution.public.order', 'cuci-sepatu');
 
-    // 2. Existing user visits /s/cuci-sepatu as guest -> redirected to login -> logs in -> lands straight on order form
+    // 2. Existing user visits /s/cuci-sepatu as guest -> sees auth-gate entry page -> logs in -> lands on /s/cuci-sepatu -> opens chat (and reuses existing open chat!)
     $this->post('/logout');
-    $this->get(route('solution.public.order', $service->slug))
-        ->assertRedirect(route('login'))
+    $this->get($shortUrl)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Solution::Public/ShortLinkEntry', false)
+            ->where('service.slug', 'cuci-sepatu')
+        )
+        ->assertSessionHas('url.intended', $shortUrl)
         ->assertSessionHas('intended_solution_service.slug', 'cuci-sepatu');
 
     $this->post('/login', [
         'login' => 'userkeuangan@sirkelta.test',
         'password' => 'password',
-    ])->assertRedirect($expectedOrderUrl);
+    ])->assertRedirect($shortUrl);
 
-    // 3. Brand new guest visits /s/cuci-sepatu -> registers -> completes activation -> lands straight on order form
+    // Follow redirect to /s/cuci-sepatu -> creates chat-first order & opens chat room
+    $existingUser = User::where('email', 'userkeuangan@sirkelta.test')->firstOrFail();
+    $firstVisit = $this->get($shortUrl);
+    $firstOrder = SolutionOrder::where('user_id', $existingUser->id)
+        ->where('service_id', $service->id)
+        ->firstOrFail();
+    expect($firstOrder->status)->toBe('chatting');
+    $firstVisit->assertRedirect(route('solution.orders.show', $firstOrder));
+
+    // Visiting /s/cuci-sepatu again reuses the existing open chat instead of duplicating
+    $secondVisit = $this->get($shortUrl);
+    $secondVisit->assertRedirect(route('solution.orders.show', $firstOrder));
+    expect(SolutionOrder::where('user_id', $existingUser->id)->where('service_id', $service->id)->count())->toBe(1);
+
+    // 3. Brand new guest visits /s/cuci-sepatu -> registers -> clicks email confirmation & completes activation -> lands on /s/cuci-sepatu -> auto-opens live chat
     $this->post('/logout');
-    $this->get(route('solution.public.order', $service->slug))
-        ->assertRedirect(route('login'));
+    $this->get($shortUrl)
+        ->assertOk()
+        ->assertSessionHas('url.intended', $shortUrl);
 
     $this->post('/register', [
         'email' => 'pembelibaru@example.com',
     ])->assertSessionHasNoErrors();
 
     $pending = PendingRegistration::where('email', 'pembelibaru@example.com')->firstOrFail();
-    expect($pending->intended_url)->toBe($expectedOrderUrl);
+    expect($pending->intended_url)->toBe($shortUrl);
 
     $rawToken = Str::random(64);
     $pending->update(['token' => hash('sha256', $rawToken)]);
@@ -339,7 +359,15 @@ test('admin can define custom simple slug and guests visiting /s/{slug} land dir
         'username' => 'pembelibaru',
         'password' => 'Sirkelta123!',
         'password_confirmation' => 'Sirkelta123!',
-    ])->assertRedirect($expectedOrderUrl);
+    ])->assertRedirect($shortUrl);
+
+    $newUser = User::where('email', 'pembelibaru@example.com')->firstOrFail();
+    $newUserChatRes = $this->get($shortUrl);
+    $newUserOrder = SolutionOrder::where('user_id', $newUser->id)
+        ->where('service_id', $service->id)
+        ->firstOrFail();
+    expect($newUserOrder->status)->toBe('chatting');
+    $newUserChatRes->assertRedirect(route('solution.orders.show', $newUserOrder));
 });
 
 test('admin can upload and remove service cover thumbnail image and catalog exposes orders count and average rating', function () {

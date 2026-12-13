@@ -18,7 +18,7 @@ class EmailVerificationController extends Controller
     public function notice(Request $request): Response|RedirectResponse
     {
         if ($request->user()?->hasVerifiedEmail()) {
-            return redirect()->route('portal');
+            return redirect()->intended(route('portal'));
         }
 
         return Inertia::render('Auth/VerifyEmail', [
@@ -33,14 +33,14 @@ class EmailVerificationController extends Controller
     public function verify(EmailVerificationRequest $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->route('portal')->with('info', 'Email Anda sudah terverifikasi sebelumnya.');
+            return redirect()->intended(route('portal'))->with('info', 'Email Anda sudah terverifikasi sebelumnya.');
         }
 
         if ($request->user()->markEmailAsVerified()) {
             event(new Verified($request->user()));
         }
 
-        return redirect()->route('portal')->with('success', 'Email Anda berhasil diverifikasi! Selamat datang di Sirkelta, silakan pilih aplikasi yang ingin digunakan.');
+        return redirect()->intended(route('portal'))->with('success', 'Email Anda berhasil diverifikasi! Selamat datang di Sirkelta.');
     }
 
     /**
@@ -49,7 +49,7 @@ class EmailVerificationController extends Controller
     public function resend(Request $request): RedirectResponse
     {
         if ($request->user()?->hasVerifiedEmail()) {
-            return redirect()->route('portal');
+            return redirect()->intended(route('portal'));
         }
 
         $request->user()->sendEmailVerificationNotification();

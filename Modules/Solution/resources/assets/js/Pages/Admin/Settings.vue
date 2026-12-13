@@ -177,14 +177,14 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
                 <!-- 3. Automatic Sync to Sirkelta Keuangan (With Explicit Visibility Info) -->
                 <Card class="rounded-2xl shadow-2xs border-emerald-500/30">
                     <CardContent class="p-5 space-y-4">
-                        <div class="flex items-center justify-between border-b pb-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2.5">
                             <div class="flex items-center gap-2">
-                                <Wallet class="w-4 h-4 text-emerald-600" />
+                                <Wallet class="w-4 h-4 text-emerald-600 shrink-0" />
                                 <h2 class="text-sm font-extrabold text-foreground">
                                     Integrasi Otomatis ke Dompet Sirkelta Keuangan
                                 </h2>
                             </div>
-                            <label class="inline-flex items-center gap-2 font-extrabold text-emerald-700 dark:text-emerald-400 cursor-pointer">
+                            <label class="inline-flex items-center gap-2 font-extrabold text-emerald-700 dark:text-emerald-400 cursor-pointer shrink-0">
                                 <input v-model="form.keuangan_sync_enabled" type="checkbox" />
                                 <span>Aktifkan Pencatatan Otomatis</span>
                             </label>
