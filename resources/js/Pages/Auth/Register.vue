@@ -27,6 +27,10 @@ const props = defineProps({
         type: String,
         default: null,
     },
+    intendedService: {
+        type: Object,
+        default: null,
+    },
 });
 
 const page = usePage();
@@ -213,6 +217,20 @@ const mailProviderUrl = computed(() => {
 
                 <form @submit.prevent="submit">
                     <CardContent class="space-y-4 pt-2 pb-5">
+                        <div
+                            v-if="intendedService"
+                            class="p-3.5 rounded-xl bg-primary/10 border border-primary/25 flex items-start gap-2.5 text-xs"
+                        >
+                            <Sparkles class="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                            <div class="leading-relaxed">
+                                <p class="font-extrabold text-foreground">
+                                    Daftar untuk Memesan: {{ intendedService.name }}
+                                </p>
+                                <p class="text-muted-foreground mt-0.5">
+                                    Setelah aktivasi selesai, Anda akan otomatis langsung masuk ke formulir pemesanan layanan ini.
+                                </p>
+                            </div>
+                        </div>
                         <div class="space-y-1.5">
                             <Label for="email" class="text-xs font-semibold">Alamat Email Aktif</Label>
                             <div class="relative">

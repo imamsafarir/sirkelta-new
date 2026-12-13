@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -28,6 +28,8 @@ import {
     UserCheck,
     Plus,
     Loader2,
+    Wrench,
+    Power,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -73,11 +75,32 @@ const activateForm = useForm({
     module: '',
 });
 
+const isSuperadmin = computed(() => props.user?.roles?.includes('superadmin'));
+const togglingApp = ref(null);
+
 const handleActivate = (moduleId) => {
     activateForm.module = moduleId;
     activateForm.post(route('profile.modules.activate'), {
         preserveScroll: true,
     });
+};
+
+const toggleMaintenance = (app) => {
+    if (!isSuperadmin.value || togglingApp.value) return;
+    togglingApp.value = app.id;
+    router.post(
+        route('admin.website.app-maintenance.toggle'),
+        {
+            app: app.id,
+            enabled: !app.is_maintenance,
+        },
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                togglingApp.value = null;
+            },
+        }
+    );
 };
 </script>
 
@@ -170,7 +193,7 @@ const handleActivate = (moduleId) => {
                 </div>
 
                 <!-- Apps Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     <Card
                         v-for="app in apps"
                         :key="app.id"
@@ -182,12 +205,27 @@ const handleActivate = (moduleId) => {
                                 <div class="flex items-center justify-between mb-3">
                                     <div
                                         class="h-11 w-11 rounded-xl flex items-center justify-center shrink-0"
-                                        :class="app.id === 'keuangan' ? 'bg-primary/10 text-primary' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'"
+                                        :class="
+                                            app.id === 'keuangan'
+                                                ? 'bg-primary/10 text-primary'
+                                                : app.id === 'solution'
+                                                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                        "
                                     >
                                         <Wallet v-if="app.id === 'keuangan'" class="h-5 w-5" />
+                                        <Sparkles v-else-if="app.id === 'solution'" class="h-5 w-5" />
                                         <Send v-else class="h-5 w-5" />
                                     </div>
                                     <Badge
+                                        v-if="app.is_maintenance"
+                                        class="text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 gap-1"
+                                    >
+                                        <Wrench class="h-3 w-3" />
+                                        <span>Dalam Perbaikan</span>
+                                    </Badge>
+                                    <Badge
+                                        v-else
                                         :variant="app.has_access ? 'secondary' : 'outline'"
                                         class="text-[11px] font-semibold"
                                         :class="!app.has_access ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' : ''"
@@ -206,11 +244,22 @@ const handleActivate = (moduleId) => {
                             </CardHeader>
                         </div>
 
-                        <CardFooter class="pt-4 pb-5">
-                            <template v-if="app.has_access">
+                        <CardFooter class="pt-4 pb-5 flex flex-col gap-2">
+                            <template v-if="app.is_maintenance && !isSuperadmin">
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    disabled
+                                    class="w-full gap-2 font-semibold opacity-75 cursor-not-allowed"
+                                >
+                                    <Wrench class="h-4 w-4 text-amber-600" />
+                                    <span>Sedang Pembangunan / Perbaikan</span>
+                                </Button>
+                            </template>
+                            <template v-else-if="app.has_access">
                                 <Link :href="app.route" class="w-full">
                                     <Button class="w-full gap-2 font-semibold shadow-xs cursor-pointer">
-                                        <span>Buka Aplikasi</span>
+                                        <span>{{ app.is_maintenance ? 'Buka (Akses Superadmin)' : 'Buka Aplikasi' }}</span>
                                         <ArrowRight class="h-4 w-4" />
                                     </Button>
                                 </Link>
@@ -227,6 +276,26 @@ const handleActivate = (moduleId) => {
                                     <span>{{ activateForm.processing && activateForm.module === app.id ? 'Memasang Aplikasi...' : 'Aktifkan Gratis Sekarang' }}</span>
                                 </Button>
                             </template>
+
+                            <!-- Superadmin-Only Quick Maintenance Toggle -->
+                            <button
+                                v-if="isSuperadmin"
+                                type="button"
+                                class="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer"
+                                :class="
+                                    app.is_maintenance
+                                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                                        : 'border-border bg-muted/30 text-muted-foreground hover:text-amber-700 hover:border-amber-500/40 hover:bg-amber-500/10'
+                                "
+                                :disabled="togglingApp === app.id"
+                                @click="toggleMaintenance(app)"
+                            >
+                                <Loader2 v-if="togglingApp === app.id" class="h-3 w-3 animate-spin" />
+                                <Power v-else class="h-3 w-3" />
+                                <span>
+                                    {{ app.is_maintenance ? 'Aktifkan Kembali untuk User' : 'Nonaktifkan (Mode Perbaikan)' }}
+                                </span>
+                            </button>
                         </CardFooter>
                     </Card>
                 </div>

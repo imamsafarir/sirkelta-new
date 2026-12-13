@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { useForm, router, Link } from '@inertiajs/vue3';
+import { useForm, router, Link, usePage } from '@inertiajs/vue3';
 import { saveOfflineTransaction } from '@/lib/offlineStorage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,8 @@ import {
     Scale, 
     Wallet as WalletIcon,
     Calendar,
+    CalendarCheck,
+    Check,
     Tag,
     User,
     FileText,
@@ -43,6 +45,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'saved']);
+const page = usePage();
+
+const unpaidMonthlyBills = computed(() => page.props.keuangan_unpaid_bills || []);
 
 const todayDate = () => {
     const d = new Date();
@@ -54,6 +59,7 @@ const todayDate = () => {
 const form = useForm({
     wallet_id: '',
     target_wallet_id: '',
+    monthly_bill_id: null,
     type: 'expense',
     amount: '',
     category: '',
@@ -73,6 +79,7 @@ watch(
                 const tx = props.transactionToEdit;
                 form.wallet_id = tx.wallet_id;
                 form.target_wallet_id = tx.target_wallet_id || '';
+                form.monthly_bill_id = tx.monthly_bill_id || null;
                 form.type = tx.type;
                 form.amount = tx.amount;
                 form.category = tx.category || '';
@@ -99,6 +106,25 @@ const setType = (type) => {
     form.type = type;
     if (type !== 'transfer') {
         form.target_wallet_id = '';
+    }
+    if (type !== 'expense') {
+        form.monthly_bill_id = null;
+    }
+};
+
+const selectMonthlyBill = (bill) => {
+    if (form.monthly_bill_id === bill.id) {
+        form.monthly_bill_id = null;
+        return;
+    }
+    form.monthly_bill_id = bill.id;
+    form.description = bill.name;
+    form.category = bill.category || 'Tagihan & Utilitas';
+    if (Number(bill.amount) > 0) {
+        form.amount = bill.amount;
+    }
+    if (bill.wallet_id && selectableWallets.value.some((w) => String(w.id) === String(bill.wallet_id))) {
+        form.wallet_id = bill.wallet_id;
     }
 };
 
@@ -330,6 +356,43 @@ const submitForm = () => {
                         <Scale class="w-3.5 h-3.5 stroke-[2]" />
                         <span class="text-[10px]">Piutang</span>
                     </button>
+                </div>
+
+                <!-- Smart Monthly Bills Suggestions (Expense Only) -->
+                <div
+                    v-if="form.type === 'expense' && !transactionToEdit && unpaidMonthlyBills.length > 0"
+                    class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-2"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            <CalendarCheck class="w-3.5 h-3.5 shrink-0" />
+                            <span>Bayar Biaya Bulanan?</span>
+                        </div>
+                        <span class="text-[10px] text-muted-foreground font-medium">
+                            Klik agar otomatis terceklis lunas
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button
+                            v-for="bill in unpaidMonthlyBills"
+                            :key="bill.id"
+                            type="button"
+                            @click="selectMonthlyBill(bill)"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer"
+                            :class="form.monthly_bill_id === bill.id
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                : 'bg-card text-foreground border-border hover:border-amber-500/60 hover:bg-amber-500/10'"
+                        >
+                            <Check v-if="form.monthly_bill_id === bill.id" class="w-3 h-3 stroke-[3]" />
+                            <span>{{ bill.name }}</span>
+                            <span
+                                v-if="Number(bill.amount) > 0"
+                                class="text-[10px] opacity-80"
+                            >
+                                · Rp {{ Number(bill.amount).toLocaleString('id-ID') }}
+                            </span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Nominal Amount Input -->

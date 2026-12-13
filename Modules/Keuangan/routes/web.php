@@ -4,11 +4,12 @@ use Illuminate\Support\Facades\Route;
 use Modules\Keuangan\Http\Controllers\AdminController;
 use Modules\Keuangan\Http\Controllers\DashboardController;
 use Modules\Keuangan\Http\Controllers\DebtRadarController;
+use Modules\Keuangan\Http\Controllers\MonthlyBillController;
 use Modules\Keuangan\Http\Controllers\ReportController;
 use Modules\Keuangan\Http\Controllers\TransactionController;
 use Modules\Keuangan\Http\Controllers\WalletController;
 
-Route::middleware(['auth', 'verified', 'role:superadmin|admin_keuangan|user_keuangan'])
+Route::middleware(['auth', 'verified', 'role:superadmin|admin_keuangan|user_keuangan', 'app.active:keuangan'])
     ->prefix('keuangan')
     ->name('keuangan.')
     ->group(function () {
@@ -39,6 +40,13 @@ Route::middleware(['auth', 'verified', 'role:superadmin|admin_keuangan|user_keua
         // Debts & Receivables Radar
         Route::get('/radar-utang-piutang', [DebtRadarController::class, 'index'])->name('debts.index');
         Route::patch('/radar-utang-piutang/{transaction}/status', [DebtRadarController::class, 'updateStatus'])->name('debts.update-status');
+
+        // Monthly Recurring Bills (Biaya Bulanan)
+        Route::get('/biaya-bulanan', [MonthlyBillController::class, 'index'])->name('monthly-bills.index');
+        Route::post('/biaya-bulanan', [MonthlyBillController::class, 'store'])->name('monthly-bills.store');
+        Route::put('/biaya-bulanan/{monthlyBill}', [MonthlyBillController::class, 'update'])->name('monthly-bills.update');
+        Route::delete('/biaya-bulanan/{monthlyBill}', [MonthlyBillController::class, 'destroy'])->name('monthly-bills.destroy');
+        Route::post('/biaya-bulanan/{monthlyBill}/pay', [MonthlyBillController::class, 'pay'])->name('monthly-bills.pay');
 
         // Reports & Export
         Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');

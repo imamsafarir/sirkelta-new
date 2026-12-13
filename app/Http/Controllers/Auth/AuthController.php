@@ -32,6 +32,7 @@ class AuthController extends Controller
     {
         return Inertia::render('Auth/Login', [
             'status' => session('status'),
+            'intendedService' => session('intended_solution_service'),
         ]);
     }
 
@@ -71,6 +72,8 @@ class AuthController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
+        $request->session()->forget('intended_solution_service');
+
         return redirect()->intended($user->resolveDefaultDashboardRoute());
     }
 
@@ -82,6 +85,7 @@ class AuthController extends Controller
         return Inertia::render('Auth/Register', [
             'referralCode' => $request->query('ref'),
             'activationSentEmail' => session('activation_sent'),
+            'intendedService' => session('intended_solution_service'),
         ]);
     }
 
@@ -120,11 +124,14 @@ class AuthController extends Controller
 
         $token = Str::random(64);
 
+        $intendedUrl = session('url.intended');
+
         PendingRegistration::updateOrCreate(
             ['email' => $email],
             [
                 'token' => hash('sha256', $token),
                 'referral_code' => $referralCode,
+                'intended_url' => is_string($intendedUrl) && $intendedUrl !== '' ? $intendedUrl : null,
                 'expires_at' => now()->addHours(24),
             ]
         );
@@ -236,14 +243,22 @@ class AuthController extends Controller
         // Berikan role default (keuangan)
         $user->assignRole('user_keuangan');
 
+        $intendedUrl = $pending->intended_url ?: session()->pull('url.intended');
+
         // Hapus pending registration
         $pending->delete();
 
         // Otomatis login
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->forget('intended_solution_service');
 
         event(new Registered($user));
+
+        if (is_string($intendedUrl) && $intendedUrl !== '') {
+            return redirect()->to($intendedUrl)
+                ->with('success', 'Akun berhasil diaktifkan! Silakan lengkapi pesanan Anda.');
+        }
 
         return redirect()->route('portal', ['onboarding' => 1])
             ->with('success', 'Akun berhasil diaktifkan! Selamat datang di Sirkelta.');

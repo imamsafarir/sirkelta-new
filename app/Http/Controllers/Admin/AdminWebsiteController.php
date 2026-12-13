@@ -83,6 +83,41 @@ class AdminWebsiteController extends Controller
     }
 
     /**
+     * Superadmin-only: Toggle maintenance / under-construction mode for an ecosystem app.
+     */
+    public function toggleAppMaintenance(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'app' => ['required', 'string', 'in:keuangan,wasender,solution'],
+            'enabled' => ['required', 'boolean'],
+            'message' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $app = $validated['app'];
+        $enabled = (bool) $validated['enabled'];
+
+        WebsiteSetting::set("app_maintenance_{$app}", $enabled ? '1' : '0');
+
+        if (array_key_exists('message', $validated)) {
+            WebsiteSetting::set("app_maintenance_{$app}_message", trim((string) ($validated['message'] ?? '')));
+        }
+
+        $appLabels = [
+            'keuangan' => 'Sirkelta Keuangan',
+            'wasender' => 'Sirkelta WaSender',
+            'solution' => 'Sirkelta Solution',
+        ];
+        $label = $appLabels[$app] ?? $app;
+
+        return back()->with(
+            'success',
+            $enabled
+                ? "{$label} dinonaktifkan untuk pengguna (Mode Perbaikan aktif). Anda sebagai Superadmin tetap dapat mengaksesnya."
+                : "{$label} berhasil diaktifkan kembali untuk seluruh pengguna!"
+        );
+    }
+
+    /**
      * Update payment gateway and manual payment method settings.
      */
     public function updatePaymentSettings(Request $request): RedirectResponse

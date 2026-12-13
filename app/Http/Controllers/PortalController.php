@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\WebsiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,6 +42,13 @@ class PortalController extends Controller
             $waSenderRoleLabel = 'Pengguna';
         }
 
+        $solutionRoleLabel = 'Terbuka Gratis';
+        if ($isSuperadmin) {
+            $solutionRoleLabel = 'Superadmin';
+        } elseif ($user->hasRole('admin_solution')) {
+            $solutionRoleLabel = 'Admin Solution';
+        }
+
         $apps = [
             [
                 'id' => 'keuangan',
@@ -50,6 +58,8 @@ class PortalController extends Controller
                 'has_access' => $hasKeuanganAccess,
                 'role_label' => $keuanganRoleLabel,
                 'color' => 'emerald',
+                'is_maintenance' => WebsiteSetting::get('app_maintenance_keuangan', '0') === '1',
+                'maintenance_message' => WebsiteSetting::get('app_maintenance_keuangan_message', ''),
             ],
             [
                 'id' => 'wasender',
@@ -59,6 +69,19 @@ class PortalController extends Controller
                 'has_access' => $hasWaSenderAccess,
                 'role_label' => $waSenderRoleLabel,
                 'color' => 'blue',
+                'is_maintenance' => WebsiteSetting::get('app_maintenance_wasender', '0') === '1',
+                'maintenance_message' => WebsiteSetting::get('app_maintenance_wasender_message', ''),
+            ],
+            [
+                'id' => 'solution',
+                'name' => 'Sirkelta Solution',
+                'description' => 'Pesan jasa servis, shoes care, home cleaning, kurir, desain logo, hingga ebook & tutorial.',
+                'route' => route('solution.catalog'),
+                'has_access' => true,
+                'role_label' => $solutionRoleLabel,
+                'color' => 'amber',
+                'is_maintenance' => WebsiteSetting::get('app_maintenance_solution', '0') === '1',
+                'maintenance_message' => WebsiteSetting::get('app_maintenance_solution_message', ''),
             ],
         ];
 

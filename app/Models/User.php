@@ -160,6 +160,26 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the list of modules where the user currently has active Pro access.
+     *
+     * @return array<string>
+     */
+    public function proModules(): array
+    {
+        if ($this->hasRole('superadmin')) {
+            return ['keuangan', 'wasender'];
+        }
+
+        return $this->subscriptions()
+            ->where('status', 'active')
+            ->where('expires_at', '>', now())
+            ->pluck('module')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Support tickets created by this user.
      */
     public function supportTickets(): HasMany

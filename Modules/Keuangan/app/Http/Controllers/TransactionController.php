@@ -3,6 +3,7 @@
 namespace Modules\Keuangan\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Keuangan\Jobs\ProcessBulkTransactionDestroyJob;
+use Modules\Keuangan\Models\MonthlyBill;
 use Modules\Keuangan\Models\Transaction;
 use Modules\Keuangan\Models\Wallet;
 use Modules\Keuangan\Models\WalletShare;
@@ -154,6 +156,7 @@ class TransactionController extends Controller
             'debt_status' => ['nullable', 'in:unpaid,partially_paid,paid'],
             'description' => ['nullable', 'string', 'max:500'],
             'transaction_date' => ['required', 'date'],
+            'monthly_bill_id' => ['nullable', 'integer'],
         ], [
             'wallet_id.required' => 'Dompet sumber wajib dipilih.',
             'target_wallet_id.required_if' => 'Dompet tujuan wajib dipilih untuk transaksi transfer.',
@@ -209,10 +212,45 @@ class TransactionController extends Controller
                 $targetWallet->increment('current_balance', $amount);
             }
 
+            $monthlyBillId = null;
+            if ($type === 'expense') {
+                if (! empty($validated['monthly_bill_id'])) {
+                    $monthlyBillId = MonthlyBill::where('id', (int) $validated['monthly_bill_id'])
+                        ->where('user_id', $user->id)
+                        ->value('id');
+                } elseif (! empty($validated['description'])) {
+                    $descLower = mb_strtolower(trim((string) $validated['description']));
+                    $txDate = Carbon::parse($validated['transaction_date']);
+                    $monthStart = $txDate->copy()->startOfMonth()->toDateString();
+                    $monthEnd = $txDate->copy()->endOfMonth()->toDateString();
+
+                    $alreadyPaidBillIds = Transaction::where('user_id', $user->id)
+                        ->where('type', 'expense')
+                        ->whereNotNull('monthly_bill_id')
+                        ->whereBetween('transaction_date', [$monthStart, $monthEnd])
+                        ->pluck('monthly_bill_id')
+                        ->all();
+
+                    $candidateBills = MonthlyBill::where('user_id', $user->id)
+                        ->where('is_active', true)
+                        ->when(! empty($alreadyPaidBillIds), fn ($q) => $q->whereNotIn('id', $alreadyPaidBillIds))
+                        ->get(['id', 'name']);
+
+                    foreach ($candidateBills as $bill) {
+                        $billLower = mb_strtolower(trim($bill->name));
+                        if ($billLower !== '' && (str_contains($descLower, $billLower) || (mb_strlen($descLower) >= 4 && str_contains($billLower, $descLower)))) {
+                            $monthlyBillId = $bill->id;
+                            break;
+                        }
+                    }
+                }
+            }
+
             Transaction::create([
                 'user_id' => $user->id,
                 'wallet_id' => $lockedWallet->id,
                 'target_wallet_id' => $validated['target_wallet_id'] ?? null,
+                'monthly_bill_id' => $monthlyBillId,
                 'type' => $type,
                 'amount' => $amount,
                 'category' => $validated['category'] ?? null,
@@ -265,6 +303,7 @@ class TransactionController extends Controller
             'debt_status' => ['nullable', 'in:unpaid,partially_paid,paid'],
             'description' => ['nullable', 'string', 'max:500'],
             'transaction_date' => ['required', 'date'],
+            'monthly_bill_id' => ['nullable', 'integer'],
         ], [
             'wallet_id.required' => 'Dompet sumber wajib dipilih.',
             'target_wallet_id.required_if' => 'Dompet tujuan wajib dipilih untuk transaksi transfer.',

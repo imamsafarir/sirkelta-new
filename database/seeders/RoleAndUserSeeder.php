@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Modules\Keuangan\Models\Transaction;
 use Modules\Keuangan\Models\Wallet;
+use Modules\Solution\Database\Seeders\SolutionDatabaseSeeder;
 use Modules\WaSender\Models\Contact;
 use Modules\WaSender\Models\MessageTemplate;
 use Spatie\Permission\Models\Role;
@@ -30,6 +31,7 @@ class RoleAndUserSeeder extends Seeder
             'user_keuangan',
             'admin_wasender',
             'user_wasender',
+            'admin_solution',
         ];
 
         foreach ($roles as $roleName) {
@@ -225,6 +227,10 @@ class RoleAndUserSeeder extends Seeder
                     'has_random_code' => false,
                 ]
             );
+        }
+
+        if (class_exists(SolutionDatabaseSeeder::class)) {
+            $this->call(SolutionDatabaseSeeder::class);
         }
     }
 }

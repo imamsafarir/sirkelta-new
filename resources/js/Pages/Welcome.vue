@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Quick Clean Application Cards (Minimalist & Direct) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl text-left">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl text-left">
                 <!-- Card Keuangan -->
                 <Link 
                     :href="auth?.user ? route('keuangan.dashboard') : route('login')"
@@ -341,6 +341,29 @@ onBeforeUnmount(() => {
                         <p class="text-xs text-muted-foreground mt-1">Broadcast WhatsApp terarah, buku kontak, dan template pesan.</p>
                     </div>
                     <div class="mt-4 pt-3 border-t flex items-center justify-between text-xs font-semibold text-emerald-600">
+                        <span>Buka Aplikasi</span>
+                        <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                </Link>
+
+                <!-- Card Solution -->
+                <Link 
+                    :href="auth?.user ? route('solution.dashboard') : route('login')"
+                    class="group p-5 rounded-2xl border bg-card/85 backdrop-blur-md hover:border-violet-500/50 hover:bg-card transition-all duration-300 shadow-2xs flex flex-col justify-between"
+                >
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="h-10 w-10 rounded-xl bg-violet-500/10 text-violet-600 flex items-center justify-center">
+                            <Sparkles class="h-5 w-5" />
+                        </div>
+                        <Badge variant="secondary" class="text-[10px] bg-violet-500/10 text-violet-600 font-bold">
+                            Solution
+                        </Badge>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base group-hover:text-violet-600 transition-colors">Sirkelta Solution</h3>
+                        <p class="text-xs text-muted-foreground mt-1">Katalog layanan jasa, desain kreatif, dan produk digital terpadu.</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t flex items-center justify-between text-xs font-semibold text-violet-600">
                         <span>Buka Aplikasi</span>
                         <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
                     </div>

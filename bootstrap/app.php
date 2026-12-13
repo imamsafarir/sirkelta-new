@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAppIsActive;
 use App\Http\Middleware\EnsureIdempotentRequest;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -38,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'extension.auth' => EnsureExtensionToken::class,
-            'extension.auth' => EnsureExtensionToken::class,
+            'app.active' => EnsureAppIsActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

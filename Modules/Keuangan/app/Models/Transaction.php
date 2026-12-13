@@ -16,6 +16,7 @@ class Transaction extends Model
     protected $fillable = [
         'wallet_id',
         'target_wallet_id',
+        'monthly_bill_id',
         'user_id',
         'type',
         'amount',
@@ -49,5 +50,10 @@ class Transaction extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function monthlyBill(): BelongsTo
+    {
+        return $this->belongsTo(MonthlyBill::class, 'monthly_bill_id');
     }
 }

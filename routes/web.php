@@ -111,6 +111,7 @@ Route::middleware('auth')->group(function () {
             // Website Settings, FAQs & Payment Configuration
             Route::get('/website', [AdminWebsiteController::class, 'index'])->name('website.index');
             Route::put('/website/settings', [AdminWebsiteController::class, 'updateSettings'])->name('website.settings.update');
+            Route::post('/website/app-maintenance', [AdminWebsiteController::class, 'toggleAppMaintenance'])->name('website.app-maintenance.toggle');
             Route::match(['put', 'post'], '/website/payment-settings', [AdminWebsiteController::class, 'updatePaymentSettings'])->name('website.payment.update');
             Route::post('/website/payment-settings/test-midtrans', [AdminWebsiteController::class, 'testMidtrans'])->name('website.payment.test-midtrans');
             Route::put('/website/page', [AdminWebsiteController::class, 'updatePage'])->name('website.page.update');

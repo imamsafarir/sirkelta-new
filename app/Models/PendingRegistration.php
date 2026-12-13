@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['email', 'token', 'referral_code', 'expires_at'])]
+#[Fillable(['email', 'token', 'referral_code', 'intended_url', 'expires_at'])]
 class PendingRegistration extends Model
 {
     use HasFactory;

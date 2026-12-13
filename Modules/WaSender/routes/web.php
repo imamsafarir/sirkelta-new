@@ -19,7 +19,7 @@ Route::get('/download/extension', [DashboardController::class, 'downloadExtensio
     ->name('download.extension');
 
 // WaSender Admin / User Portal
-Route::middleware(['auth', 'verified', 'role:superadmin|admin_wasender|user_wasender'])
+Route::middleware(['auth', 'verified', 'role:superadmin|admin_wasender|user_wasender', 'app.active:wasender'])
     ->prefix('wasender')
     ->name('wasender.')
     ->group(function () {

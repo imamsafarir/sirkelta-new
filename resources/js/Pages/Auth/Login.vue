@@ -6,11 +6,15 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ArrowLeft, Loader2, LogIn, Eye, EyeOff } from 'lucide-vue-next';
+import { ArrowLeft, Loader2, LogIn, Eye, EyeOff, Sparkles } from 'lucide-vue-next';
 
 defineProps({
     status: {
         type: String,
+        default: null,
+    },
+    intendedService: {
+        type: Object,
         default: null,
     },
 });
@@ -67,6 +71,21 @@ const submit = () => {
 
             <form @submit.prevent="submit">
                 <CardContent class="space-y-4 pt-2 pb-5">
+                    <div
+                        v-if="intendedService"
+                        class="p-3.5 rounded-xl bg-primary/10 border border-primary/25 flex items-start gap-2.5 text-xs"
+                    >
+                        <Sparkles class="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                        <div class="leading-relaxed">
+                            <p class="font-extrabold text-foreground">
+                                Melanjutkan Pesanan: {{ intendedService.name }}
+                            </p>
+                            <p class="text-muted-foreground mt-0.5">
+                                Masuk atau <Link :href="route('register')" class="text-primary font-bold underline">daftar gratis</Link> terlebih dahulu — setelah berhasil Anda langsung diarahkan ke formulir pemesanan.
+                            </p>
+                        </div>
+                    </div>
+
                     <div v-if="status" class="p-3 text-xs sm:text-sm text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 font-medium">
                         {{ status }}
                     </div>

@@ -57,6 +57,7 @@ import {
     ShieldCheck,
     Pencil,
     ChevronRight,
+    ChevronDown,
     Wrench,
 } from "lucide-vue-next";
 
@@ -480,6 +481,7 @@ const updatePassword = () => {
 
 // --- PRO UPGRADE & SUBSCRIPTION SECTION ---
 const activeComparisonTab = ref(props.proApps?.[0]?.module || "keuangan");
+const showFullComparison = ref(false);
 
 const currentSelectedApp = computed(() => {
     return (
@@ -524,8 +526,8 @@ const currentAppPricingTiers = computed(() => {
         },
         {
             months: 12,
-            label: "12 Bulan (1 Thn)",
-            sublabel: "Investasi Maksimal",
+            label: "12 Bulan",
+            sublabel: "Hemat Tahunan",
             badge: "Diskon Terbesar ⭐",
             tagColor: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
             isPopular: false,
@@ -610,6 +612,7 @@ const calculateFinalPrice = (moduleKey, months) => {
 
 const scrollToComparison = (moduleKey) => {
     activeComparisonTab.value = moduleKey;
+    showFullComparison.value = true;
     nextTick(() => {
         const el = document.getElementById("feature-comparison-section");
         if (el) {
@@ -2091,534 +2094,340 @@ const submitDeleteAccount = () => {
             <!-- /BAGIAN 1: AKUN & KEAMANAN -->
 
             <!-- BAGIAN 2: PAKET PRO & TAGIHAN -->
-            <div id="section-pro" class="space-y-8 scroll-mt-28 pt-8 border-t"
-            >
-                <!-- 1. EKOSISTEM & RINGKASAN LANGGANAN -->
-                <section class="space-y-4">
-                    <div
-                        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <Sparkles class="h-5 w-5 text-amber-500" />
-                                <h2
-                                    class="text-lg sm:text-xl font-extrabold text-foreground tracking-tight"
-                                >
-                                    Paket Pro & Langganan Aplikasi
-                                </h2>
-                            </div>
-                            <p class="text-xs text-muted-foreground mt-0.5">
-                                Pusat pengelolaan langganan, pilihan durasi hemat, serta perbandingan fitur & spesifikasi keuangan tiap aplikasi Sirkelta.
-                            </p>
+            <div id="section-pro" class="space-y-6 scroll-mt-28 pt-8 border-t">
+                <!-- Header Ringkas -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <Sparkles class="h-5 w-5 text-amber-500 shrink-0" />
+                            <h2 class="text-lg sm:text-xl font-extrabold text-foreground tracking-tight">
+                                Paket Pro & Langganan Aplikasi
+                            </h2>
                         </div>
-
-                        <div
-                            v-if="referral.available_discount > 0"
-                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300 font-bold shrink-0"
-                        >
-                            <Tag
-                                class="w-3.5 h-3.5 text-emerald-600 shrink-0"
-                            />
-                            <span
-                                >Diskon Referral:
-                                {{
-                                    formatRupiah(referral.available_discount)
-                                }}</span
-                            >
-                        </div>
+                        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+                            Pilih aplikasi yang ingin di-upgrade, lalu pilih durasi langganan sesuai kebutuhan Anda.
+                        </p>
                     </div>
 
-                    <!-- 3 Ringkasan Metrik Akun -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div
-                            class="p-4 rounded-2xl bg-card border shadow-2xs flex items-center gap-3.5"
-                        >
-                            <div
-                                class="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
-                            >
-                                <Layers class="h-5 w-5" />
-                            </div>
-                            <div>
-                                <span
-                                    class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                                    >Aplikasi Terpasang</span
-                                >
-                                <div class="text-lg font-black text-foreground">
-                                    {{
-                                        proApps.filter((a) => a.is_accessible)
-                                            .length
-                                    }}
-                                    / {{ proApps.length }} Modul
-                                </div>
-                                <span class="text-[10px] text-muted-foreground"
-                                    >Tersedia di Pindah Ruang Kerja</span
-                                >
-                            </div>
-                        </div>
+                    <div
+                        v-if="referral.available_discount > 0"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300 font-bold shrink-0"
+                    >
+                        <Gift class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>Potongan Referral Aktif: {{ formatRupiah(referral.available_discount) }}</span>
+                    </div>
+                </div>
 
-                        <div
-                            class="p-4 rounded-2xl bg-card border shadow-2xs flex items-center gap-3.5"
-                        >
-                            <div
-                                class="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0"
-                            >
-                                <Sparkles class="h-5 w-5" />
-                            </div>
-                            <div>
-                                <span
-                                    class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                                    >Status Keanggotaan</span
-                                >
-                                <div class="text-lg font-black text-foreground">
-                                    {{
-                                        proApps.some((a) => a.is_pro)
-                                            ? "Member Pro Aktif"
-                                            : "Paket Free (Gratis)"
-                                    }}
-                                </div>
-                                <span
-                                    class="text-[10px]"
-                                    :class="
-                                        proApps.some((a) => a.is_pro)
-                                            ? 'text-emerald-600 font-semibold'
-                                            : 'text-muted-foreground'
-                                    "
-                                >
-                                    {{ proApps.filter((a) => a.is_pro).length }}
-                                    Aplikasi Versi Pro
-                                </span>
-                            </div>
-                        </div>
+                <!-- LANGKAH 1: PILIH APLIKASI -->
+                <section class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-foreground text-background text-[11px] font-extrabold">1</span>
+                        <h3 class="text-sm font-bold text-foreground">Pilih Aplikasi</h3>
+                    </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div
-                            class="p-4 rounded-2xl bg-card border shadow-2xs flex items-center gap-3.5"
+                            v-for="app in proApps"
+                            :key="app.module"
+                            role="button"
+                            tabindex="0"
+                            @click="activeComparisonTab = app.module"
+                            @keydown.enter.prevent="activeComparisonTab = app.module"
+                            @keydown.space.prevent="activeComparisonTab = app.module"
+                            class="group rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer flex flex-col justify-between gap-4 text-left"
                             :class="
-                                referral.available_discount > 0
-                                    ? 'bg-emerald-500/5 border-emerald-500/20'
-                                    : ''
+                                activeComparisonTab === app.module
+                                    ? app.module === 'wasender'
+                                        ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-500/5 shadow-xs'
+                                        : 'border-primary ring-2 ring-primary/20 bg-primary/5 shadow-xs'
+                                    : 'border-border bg-card hover:border-foreground/30 hover:bg-muted/20'
                             "
                         >
-                            <div
-                                class="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"
-                            >
-                                <Gift class="h-5 w-5" />
-                            </div>
-                            <div>
-                                <span
-                                    class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                                    >Saldo Potongan Referral</span
-                                >
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-3.5">
+                                    <div
+                                        class="h-11 w-11 rounded-xl flex items-center justify-center shrink-0"
+                                        :class="
+                                            app.module === 'wasender'
+                                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                                : 'bg-primary/15 text-primary'
+                                        "
+                                    >
+                                        <Wallet v-if="app.module === 'keuangan'" class="h-5 w-5" />
+                                        <Send v-else-if="app.module === 'wasender'" class="h-5 w-5" />
+                                        <Layers v-else class="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <h4 class="text-base font-extrabold text-foreground leading-snug">
+                                            {{ app.name.replace(' Pro', '') }}
+                                        </h4>
+                                        <p class="text-xs text-muted-foreground mt-1 leading-relaxed">
+                                            {{ app.description }}
+                                        </p>
+                                    </div>
+                                </div>
+
                                 <div
-                                    class="text-lg font-black text-foreground"
+                                    class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-colors"
                                     :class="
-                                        referral.available_discount > 0
-                                            ? 'text-emerald-600'
-                                            : ''
+                                        activeComparisonTab === app.module
+                                            ? app.module === 'wasender'
+                                                ? 'bg-emerald-600 text-white'
+                                                : 'bg-primary text-primary-foreground'
+                                            : 'border border-muted-foreground/40 bg-background'
                                     "
                                 >
-                                    {{
-                                        formatRupiah(
-                                            referral.available_discount,
-                                        )
-                                    }}
+                                    <Check v-if="activeComparisonTab === app.module" class="w-3 h-3 stroke-[3]" />
                                 </div>
-                                <span class="text-[10px] text-muted-foreground"
-                                    >Otomatis memotong tagihan checkout</span
+                            </div>
+
+                            <!-- Baris Status Aplikasi -->
+                            <div class="pt-3 border-t border-border/60 flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2">
+                                    <Badge
+                                        v-if="app.is_superadmin"
+                                        class="text-[10px] font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/20"
+                                    >
+                                        Superadmin
+                                    </Badge>
+                                    <Badge
+                                        v-else-if="app.is_pro"
+                                        class="text-[10px] font-extrabold bg-emerald-600 text-white gap-1"
+                                    >
+                                        <Sparkles class="w-3 h-3 text-amber-300 fill-amber-300" />
+                                        <span>Pro Aktif</span>
+                                    </Badge>
+                                    <Badge
+                                        v-else-if="app.is_accessible"
+                                        variant="secondary"
+                                        class="text-[10px] font-semibold"
+                                    >
+                                        Paket Gratis (Free)
+                                    </Badge>
+                                    <Badge
+                                        v-else
+                                        variant="outline"
+                                        class="text-[10px] font-semibold text-muted-foreground"
+                                    >
+                                        Belum Terpasang
+                                    </Badge>
+
+                                    <span
+                                        v-if="app.subscription"
+                                        class="text-xs text-emerald-700 dark:text-emerald-400 font-semibold"
+                                    >
+                                        Sisa {{ app.subscription.remaining_days }} hari (s/d {{ app.subscription.expires_at }})
+                                    </span>
+                                </div>
+
+                                <Button
+                                    v-if="!app.is_accessible"
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-7 px-2.5 text-[11px] font-bold gap-1 cursor-pointer bg-background"
+                                    :disabled="activateForm.processing && activateForm.module === app.module"
+                                    @click.stop="handleActivate(app.module)"
                                 >
+                                    <Plus class="w-3 h-3 text-emerald-600" />
+                                    <span>{{ activateForm.processing && activateForm.module === app.module ? 'Memasang...' : 'Pasang Gratis' }}</span>
+                                </Button>
+                                <span
+                                    v-else
+                                    class="text-xs font-semibold text-muted-foreground"
+                                >
+                                    Mulai {{ formatRupiah(props.packagePricing?.[app.module]?.[1]?.price || 75000) }}/bln
+                                </span>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- 2. PEMILIH APLIKASI, STATUS AKTIF & TABEL LENGKAP -->
-                <section class="space-y-6">
-                    <!-- Tab Selector Modul Aplikasi (Dinamis & Skalavel untuk Aplikasi Baru) -->
-                    <div class="space-y-2">
-                        <Label class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                            Pilih Modul Aplikasi Bisnis:
-                        </Label>
-                        <div class="flex items-center gap-2 p-1.5 bg-muted/50 rounded-2xl border overflow-x-auto">
-                            <button
-                                v-for="app in proApps"
-                                :key="app.module"
-                                type="button"
-                                @click="activeComparisonTab = app.module"
-                                class="flex-1 min-w-[200px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                                :class="
-                                    activeComparisonTab === app.module
-                                        ? 'bg-card text-foreground shadow-sm border border-border/80 ring-1 ring-primary/20'
-                                        : 'text-muted-foreground hover:text-foreground hover:bg-card/50'
-                                "
-                            >
-                                <div class="flex items-center gap-2.5">
-                                    <div
-                                        class="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
-                                        :class="
-                                            app.module === 'keuangan'
-                                                ? 'bg-primary/10 text-primary'
-                                                : app.module === 'wasender'
-                                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                  : 'bg-muted text-muted-foreground'
-                                        "
-                                    >
-                                        <Wallet v-if="app.module === 'keuangan'" class="h-4 w-4" />
-                                        <Send v-else-if="app.module === 'wasender'" class="h-4 w-4" />
-                                        <Layers v-else class="h-4 w-4" />
-                                    </div>
-                                    <span class="text-sm font-bold tracking-tight">{{ app.name }}</span>
-                                </div>
+                <!-- LANGKAH 2: PILIH DURASI & HARGA -->
+                <section v-if="currentSelectedApp" class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-foreground text-background text-[11px] font-extrabold">2</span>
+                            <h3 class="text-sm font-bold text-foreground">
+                                Pilih Durasi Paket —
+                                <span :class="currentSelectedApp.module === 'wasender' ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'">
+                                    {{ currentSelectedApp.name }}
+                                </span>
+                            </h3>
+                        </div>
+                        <span class="text-xs text-muted-foreground">
+                            Semua pilihan durasi membuka seluruh fitur Pro tanpa batas
+                        </span>
+                    </div>
 
-                                <Badge
-                                    v-if="app.is_superadmin"
-                                    class="text-[9px] font-black uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/20"
-                                >
-                                    SUPERADMIN
-                                </Badge>
-                                <Badge
-                                    v-else-if="app.is_pro"
-                                    class="text-[9px] font-black uppercase bg-emerald-600 text-white flex items-center gap-1 shadow-2xs"
-                                >
-                                    <Sparkles class="w-2.5 h-2.5 text-amber-300 fill-amber-300" />
-                                    PRO
-                                </Badge>
-                                <Badge
-                                    v-else-if="app.is_accessible"
-                                    class="text-[9px] font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/20"
-                                >
-                                    FREE
-                                </Badge>
-                                <Badge
-                                    v-else
-                                    variant="outline"
-                                    class="text-[9px] font-semibold text-muted-foreground bg-muted/40"
-                                >
-                                    BELUM AKTIF
-                                </Badge>
-                            </button>
+                    <!-- Notice jika semua metode pembayaran ditutup karena perbaikan -->
+                    <div
+                        v-if="isAllPaymentsDisabled"
+                        class="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200"
+                    >
+                        <Wrench class="h-4 w-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                        <span class="leading-relaxed">
+                            <strong>Pemberitahuan:</strong> Seluruh saluran transaksi pembayaran saat ini sedang ditutup sementara karena sedang ada pemeliharaan sistem.
+                        </span>
+                    </div>
+
+                    <!-- Ringkasan Keunggulan Pro (4 Poin Utama, Mudah Dibaca) -->
+                    <div class="rounded-2xl border bg-muted/30 p-4">
+                        <p class="text-xs font-bold text-foreground mb-2.5">
+                            Keunggulan yang Anda dapatkan di {{ currentSelectedApp.name }}:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div
+                                v-for="(feat, fIdx) in currentSelectedApp.features || []"
+                                :key="fIdx"
+                                class="flex items-center gap-2 text-xs text-foreground"
+                            >
+                                <CheckCircle2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <span>{{ feat }}</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Selected App Status & Summary Banner -->
-                    <div
-                        v-if="currentSelectedApp"
-                        class="p-4 sm:p-5 rounded-2xl border bg-card shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4"
-                        :class="currentSelectedApp.is_pro ? 'border-primary/40 bg-gradient-to-r from-card to-primary/5' : ''"
-                    >
-                        <div class="flex items-start sm:items-center gap-3.5">
-                            <div
-                                class="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs"
-                                :class="
-                                    currentSelectedApp.module === 'keuangan'
-                                        ? 'bg-primary/15 text-primary'
-                                        : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                "
-                            >
-                                <Wallet v-if="currentSelectedApp.module === 'keuangan'" class="h-6 w-6" />
-                                <Send v-else-if="currentSelectedApp.module === 'wasender'" class="h-6 w-6" />
-                                <Layers v-else class="h-6 w-6" />
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <h3 class="text-base sm:text-lg font-black text-foreground">
-                                        {{ currentSelectedApp.name }}
-                                    </h3>
-                                    <Badge
-                                        v-if="currentSelectedApp.is_pro"
-                                        class="text-[10px] font-extrabold uppercase bg-emerald-600 text-white"
+                    <!-- 4 Kartu Pilihan Durasi yang Bersih & Lega -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div
+                            v-for="tier in currentAppPricingTiers"
+                            :key="tier.months"
+                            class="rounded-2xl border p-5 flex flex-col justify-between gap-5 transition-all bg-card"
+                            :class="
+                                tier.isPopular
+                                    ? currentSelectedApp.module === 'wasender'
+                                        ? 'border-emerald-500 ring-2 ring-emerald-500/15 shadow-sm'
+                                        : 'border-primary ring-2 ring-primary/15 shadow-sm'
+                                    : 'border-border hover:border-foreground/25'
+                            "
+                        >
+                            <div class="space-y-3">
+                                <!-- Baris Judul Durasi & 1 Badge Bersih -->
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-base font-extrabold text-foreground">
+                                        {{ tier.label }}
+                                    </span>
+                                    <span
+                                        v-if="tier.isPopular"
+                                        class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide"
+                                        :class="
+                                            currentSelectedApp.module === 'wasender'
+                                                ? 'bg-emerald-600 text-white'
+                                                : 'bg-primary text-primary-foreground'
+                                        "
                                     >
-                                        PRO AKTIF
-                                    </Badge>
-                                    <Badge
-                                        v-else-if="currentSelectedApp.is_accessible"
-                                        class="text-[10px] font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/20"
+                                        Populer
+                                    </span>
+                                    <span
+                                        v-else-if="tier.discount_pct > 0"
+                                        class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                                     >
-                                        PAKET FREE
-                                    </Badge>
-                                    <Badge
-                                        v-else
-                                        variant="outline"
-                                        class="text-[10px] font-bold text-muted-foreground"
-                                    >
-                                        BELUM TERPASANG
-                                    </Badge>
+                                        Hemat {{ tier.discount_pct }}%
+                                    </span>
                                 </div>
-                                <p class="text-xs text-muted-foreground mt-0.5">
-                                    {{ currentSelectedApp.description }}
-                                </p>
-                            </div>
-                        </div>
 
-                        <!-- Right Status Details & Quick Action -->
-                        <div class="flex items-center gap-3 shrink-0">
-                            <!-- If Pro: Remaining Days -->
-                            <div
-                                v-if="currentSelectedApp.subscription"
-                                class="text-right px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20"
-                            >
-                                <div class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 flex items-center justify-end gap-1">
-                                    <Clock class="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>Masa Aktif Pro:</span>
-                                    <strong class="font-extrabold text-emerald-700 dark:text-emerald-400">
-                                        Sisa {{ currentSelectedApp.subscription.remaining_days }} Hari
-                                    </strong>
-                                </div>
-                                <div class="text-[10px] text-muted-foreground mt-0.5">
-                                    Berlaku s/d {{ currentSelectedApp.subscription.expires_at }}
+                                <!-- Blok Harga yang Jelas & Mudah Dibaca -->
+                                <div>
+                                    <div class="h-4 flex items-center gap-1.5">
+                                        <template v-if="tier.savings > 0">
+                                            <span class="line-through text-xs text-muted-foreground tabular-nums">
+                                                {{ formatRupiah(tier.normal) }}
+                                            </span>
+                                            <span
+                                                v-if="tier.isPopular"
+                                                class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"
+                                            >
+                                                (-{{ tier.discount_pct }}%)
+                                            </span>
+                                        </template>
+                                    </div>
+
+                                    <div class="text-2xl font-black tracking-tight text-foreground tabular-nums mt-0.5">
+                                        {{ formatRupiah(tier.price) }}
+                                    </div>
+
+                                    <p class="text-xs text-muted-foreground mt-1 tabular-nums">
+                                        Setara {{ formatRupiah(tier.monthlyRate) }} / bulan
+                                    </p>
                                 </div>
                             </div>
 
-                            <!-- If Not Accessible: Quick Activate Free -->
                             <Button
-                                v-else-if="!currentSelectedApp.is_accessible"
                                 type="button"
-                                variant="outline"
-                                size="sm"
-                                class="text-xs font-bold h-9 cursor-pointer gap-1.5"
-                                :disabled="activateForm.processing && activateForm.module === currentSelectedApp.module"
-                                @click="handleActivate(currentSelectedApp.module)"
+                                class="w-full h-10 text-xs font-bold cursor-pointer gap-1.5 rounded-xl"
+                                :variant="tier.isPopular ? 'default' : 'outline'"
+                                :class="
+                                    tier.isPopular && currentSelectedApp.module === 'wasender'
+                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                                        : ''
+                                "
+                                @click="openCheckoutModal(currentSelectedApp, tier.months)"
                             >
-                                <Plus class="w-3.5 h-3.5 text-primary" />
                                 <span>{{
-                                    activateForm.processing && activateForm.module === currentSelectedApp.module
-                                        ? "Memasang..."
-                                        : "Aktifkan Versi Free"
+                                    currentSelectedApp.is_pro
+                                        ? `Perpanjang ${tier.months} Bulan`
+                                        : `Pilih ${tier.months} Bulan`
                                 }}</span>
                             </Button>
                         </div>
                     </div>
 
-                    <!-- TABEL TERPADU: RINCIAN FITUR, KEUANGAN & PILIHAN DURASI PAKET PRO -->
-                    <Card class="shadow-2xs overflow-hidden border">
-                        <!-- Card Header -->
-                        <CardHeader class="pb-3 border-b bg-muted/20">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <CardTitle class="text-sm sm:text-base font-extrabold flex items-center gap-2">
-                                        <Wallet v-if="activeComparisonTab === 'keuangan'" class="h-4 w-4 text-primary" />
-                                        <Send v-else-if="activeComparisonTab === 'wasender'" class="h-4 w-4 text-emerald-600" />
-                                        <Layers v-else class="h-4 w-4 text-primary" />
-                                        <span>
-                                            Rincian Fitur, Keuangan & Pilihan Durasi Paket:
-                                            {{ comparisonPlans[activeComparisonTab]?.name || currentSelectedApp?.name }}
-                                        </span>
-                                    </CardTitle>
-                                    <CardDescription class="text-xs mt-0.5">
-                                        Pilihan durasi hemat 1 s/d 12 bulan dan matriks perbandingan fitur lengkap versi Free vs Pro.
-                                    </CardDescription>
-                                </div>
-
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <Badge
-                                        variant="outline"
-                                        class="font-bold text-[10px]"
-                                    >
-                                        Mulai {{ formatRupiah(props.packagePricing?.[activeComparisonTab]?.[1]?.price || 75000) }}/bln
-                                    </Badge>
-                                    <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                                        <Sparkles class="w-3 h-3" />
-                                        <span>Hemat s/d 25%</span>
-                                    </div>
-                                </div>
+                    <!-- Accordion Opsional: Perbandingan Lengkap Free vs Pro -->
+                    <div id="feature-comparison-section" class="rounded-2xl border bg-card overflow-hidden">
+                        <button
+                            type="button"
+                            @click="showFullComparison = !showFullComparison"
+                            class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-muted/40 transition-colors cursor-pointer"
+                        >
+                            <div class="flex items-center gap-2.5">
+                                <Layers class="h-4 w-4 text-muted-foreground shrink-0" />
+                                <span class="text-xs sm:text-sm font-bold text-foreground">
+                                    Lihat Perbandingan Lengkap Free vs Pro ({{ comparisonPlans[activeComparisonTab]?.name || currentSelectedApp.name.replace(' Pro', '') }})
+                                </span>
                             </div>
-                        </CardHeader>
+                            <div class="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground shrink-0">
+                                <span class="hidden sm:inline">{{ showFullComparison ? 'Sembunyikan' : 'Tampilkan' }}</span>
+                                <ChevronDown
+                                    class="h-4 w-4 transition-transform duration-200"
+                                    :class="showFullComparison ? 'rotate-180' : ''"
+                                />
+                            </div>
+                        </button>
 
-                        <CardContent class="p-0 divide-y">
-                            <!-- 1. BAGIAN ATAS: 4 KARTU PILIHAN DURASI PRO -->
-                            <div class="p-4 sm:p-5 bg-card space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <CreditCard class="h-4 w-4 text-primary" />
-                                        <h4 class="text-xs font-bold uppercase tracking-wider text-foreground">
-                                            Pilihan Durasi & Harga Paket Pro
-                                        </h4>
-                                    </div>
-                                    <span class="text-[11px] text-muted-foreground hidden sm:inline">
-                                        Semua durasi mencakup akses penuh seluruh fitur Pro tanpa batasan
-                                    </span>
-                                </div>
-
-                                <!-- Notice jika semua metode pembayaran ditutup karena perbaikan -->
-                                <div 
-                                    v-if="isAllPaymentsDisabled"
-                                    class="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200"
-                                >
-                                    <Wrench class="h-4 w-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
-                                    <span class="text-xs leading-relaxed">
-                                        <strong>Pemberitahuan:</strong> Seluruh saluran transaksi pembayaran saat ini sedang ditutup sementara karena sedang ada pemeliharaan sistem.
-                                    </span>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                                    <div
-                                        v-for="tier in currentAppPricingTiers"
-                                        :key="tier.months"
-                                        class="rounded-xl border p-3.5 flex flex-col justify-between transition-all relative overflow-hidden"
-                                        :class="tier.isPopular ? 'border-primary/60 ring-1 ring-primary/20 bg-primary/5 shadow-2xs' : 'bg-muted/10 hover:bg-muted/20 border-border'"
-                                    >
-                                        <!-- Top Popular Ribbon -->
-                                        <div v-if="tier.isPopular" class="absolute top-0 right-0">
-                                            <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-bl-lg bg-primary text-primary-foreground shadow-2xs">
-                                                🔥 POPULER
-                                            </span>
-                                        </div>
-
-                                        <div>
-                                            <div class="flex items-center gap-1.5 mb-1">
-                                                <span class="font-extrabold text-sm text-foreground">{{ tier.label }}</span>
-                                                <Badge
-                                                    v-if="!tier.isPopular"
-                                                    variant="outline"
-                                                    class="text-[9px] font-bold px-1.5 py-0"
-                                                    :class="tier.tagColor"
-                                                >
-                                                    {{ tier.badge }}
-                                                </Badge>
-                                            </div>
-                                            <p class="text-[10px] text-muted-foreground line-clamp-1">
-                                                {{ tier.sublabel }}
-                                            </p>
-
-                                            <!-- Price tag -->
-                                            <div class="mt-2.5">
-                                                <div v-if="tier.savings > 0" class="flex items-center gap-1.5 h-4">
-                                                    <span class="line-through text-muted-foreground text-[10px]">
-                                                        {{ formatRupiah(tier.normal) }}
-                                                    </span>
-                                                    <span class="text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400">
-                                                        Hemat {{ tier.discount_pct }}%
-                                                    </span>
-                                                </div>
-                                                <div v-else class="h-4"></div>
-
-                                                <div
-                                                    class="text-lg font-black tracking-tight"
-                                                    :class="tier.isPopular ? 'text-primary' : 'text-foreground'"
-                                                >
-                                                    {{ formatRupiah(tier.price) }}
-                                                </div>
-                                                <div class="text-[10px] text-muted-foreground mt-0.5">
-                                                    ~{{ formatRupiah(tier.monthlyRate) }} / bulan
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Button Action -->
-                                        <div class="pt-3 mt-3 border-t border-border/60">
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                class="w-full text-xs font-bold h-9 cursor-pointer gap-1.5 shadow-2xs"
-                                                :variant="tier.isPopular ? 'default' : 'outline'"
-                                                :class="tier.isPopular && currentSelectedApp?.module === 'wasender' ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600' : ''"
-                                                @click="openCheckoutModal(currentSelectedApp, tier.months)"
-                                            >
-                                                <Sparkles v-if="tier.isPopular" class="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
-                                                <span>{{
-                                                    currentSelectedApp?.is_pro
-                                                        ? `Perpanjang ${currentSelectedApp?.module === 'wasender' ? 'WaSender' : 'Keuangan'} (${tier.months} Bln)`
-                                                        : `Pilih ${currentSelectedApp?.module === 'wasender' ? 'WaSender' : 'Keuangan'} (${tier.months} Bln)`
-                                                }}</span>
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </div>
+                        <div v-show="showFullComparison" class="border-t divide-y">
+                            <div class="hidden sm:grid sm:grid-cols-12 bg-muted/40 px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                                <div class="col-span-6">Fitur</div>
+                                <div class="col-span-3 text-center">Free</div>
+                                <div class="col-span-3 text-center text-foreground">Pro</div>
                             </div>
 
-                            <!-- 2. BAGIAN BAWAH: MATRIKS PERBANDINGAN FITUR (FREE VS PRO) -->
-                            <div class="bg-card">
-                                <div class="px-4 sm:px-5 py-3 border-b bg-muted/20 flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <Layers class="h-4 w-4 text-emerald-600" />
-                                        <h4 class="text-xs font-bold uppercase tracking-wider text-foreground">
-                                            Matriks Fitur & Spesifikasi: Free (Gratis) vs Pro (Maksimal)
-                                        </h4>
-                                    </div>
-                                    <span class="text-[11px] text-muted-foreground hidden sm:inline">
-                                        {{ activeComparisonTab === 'wasender' ? 'Rincian kapabilitas broadcast dan fitur ekstensi WhatsApp' : 'Rincian kapabilitas operasional dan fitur akuntansi' }}
+                            <div
+                                v-for="(row, idx) in comparisonPlans[activeComparisonTab]?.items || []"
+                                :key="idx"
+                                class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center text-xs hover:bg-muted/20"
+                            >
+                                <div class="sm:col-span-6 font-semibold text-foreground">
+                                    {{ row.feature }}
+                                </div>
+                                <div class="sm:col-span-3 flex sm:justify-center items-center justify-between text-muted-foreground">
+                                    <span class="sm:hidden text-[11px]">Paket Free:</span>
+                                    <span v-if="row.free === 'Tidak Tersedia'" class="inline-flex items-center gap-1 text-muted-foreground/70">
+                                        <XCircle class="h-3.5 w-3.5 shrink-0" />
+                                        <span>Tidak tersedia</span>
+                                    </span>
+                                    <span v-else>{{ row.free }}</span>
+                                </div>
+                                <div class="sm:col-span-3 flex sm:justify-center items-center justify-between font-bold text-emerald-600 dark:text-emerald-400">
+                                    <span class="sm:hidden text-[11px] text-muted-foreground font-normal">Paket Pro:</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
+                                        <span>{{ row.pro }}</span>
                                     </span>
                                 </div>
-
-                                <div class="overflow-x-auto">
-                                    <table class="w-full text-xs text-left border-collapse min-w-[640px]">
-                                        <thead>
-                                            <tr class="border-b bg-muted/40 text-muted-foreground uppercase text-[10px] font-bold tracking-wider">
-                                                <th class="py-3 px-4 w-1/2 font-bold">Fitur & Spesifikasi Operasional</th>
-                                                <th class="py-3 px-4 w-1/4 font-bold text-center">Paket Free (Gratis)</th>
-                                                <th class="py-3 px-4 w-1/4 font-bold text-center bg-primary/5 text-primary font-black">
-                                                    Paket Pro (Maksimal)
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y">
-                                            <tr
-                                                v-for="(row, idx) in comparisonPlans[activeComparisonTab]?.items || []"
-                                                :key="idx"
-                                                class="hover:bg-muted/30 transition-colors"
-                                            >
-                                                <td class="py-3 px-4 font-semibold text-foreground">
-                                                    {{ row.feature }}
-                                                </td>
-                                                <td class="py-3 px-4 text-center text-muted-foreground">
-                                                    <span
-                                                        v-if="row.free === 'Tidak Tersedia'"
-                                                        class="inline-flex items-center gap-1 text-muted-foreground/60 italic text-[11px]"
-                                                    >
-                                                        <XCircle class="h-3.5 w-3.5 text-muted-foreground/40" />
-                                                        <span>Tidak Tersedia</span>
-                                                    </span>
-                                                    <span
-                                                        v-else
-                                                        class="font-medium text-[11px]"
-                                                    >
-                                                        {{ row.free }}
-                                                    </span>
-                                                </td>
-                                                <td class="py-3 px-4 text-center font-bold text-foreground bg-primary/5">
-                                                    <span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-[11px]">
-                                                        <CheckCircle2 class="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                                                        <span>{{ row.pro }}</span>
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                        <!-- Bottom Action Row inside Comparison Table -->
-                                        <tfoot class="border-t bg-muted/30 font-medium">
-                                            <tr>
-                                                <td class="py-3.5 px-4 font-bold text-foreground">
-                                                    Status Akses Akun Anda Saat Ini
-                                                </td>
-                                                <td class="py-3.5 px-4 text-center">
-                                                    <Badge
-                                                        v-if="!currentSelectedApp?.is_pro"
-                                                        class="text-[10px] font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/20"
-                                                    >
-                                                        Aktif Digunakan (Free)
-                                                    </Badge>
-                                                    <span v-else class="text-xs text-muted-foreground">-</span>
-                                                </td>
-                                                <td class="py-3.5 px-4 text-center bg-primary/5">
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        class="w-full sm:w-auto font-bold text-xs h-8 cursor-pointer gap-1.5 shadow-xs"
-                                                        :class="currentSelectedApp?.module === 'wasender' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''"
-                                                        @click="openCheckoutModal(currentSelectedApp, 6)"
-                                                    >
-                                                        <Sparkles class="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
-                                                        <span>{{
-                                                            currentSelectedApp?.is_pro
-                                                                ? `Perpanjang ${currentSelectedApp?.module === 'wasender' ? 'WaSender' : 'Keuangan'} Pro (6 Bulan)`
-                                                                : `Upgrade ${currentSelectedApp?.module === 'wasender' ? 'WaSender' : 'Keuangan'} Pro (6 Bulan)`
-                                                        }}</span>
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- 3. RIWAYAT PESANAN LANGGANAN USER -->
